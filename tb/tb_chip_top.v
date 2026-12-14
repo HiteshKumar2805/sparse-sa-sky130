@@ -8,7 +8,12 @@ module tb_chip_top;
 
     reg  sck = 0, cs_n = 1, mosi = 0;
     wire miso;
+    // -DGL: gate-level netlist (no parameters; buffers fixed at 16 beats, run with M <= 16)
+`ifdef GL
+    chip_top dut (.clk(clk), .rst_n(rst_n),
+`else
     chip_top #(.DEPTH(64)) dut (.clk(clk), .rst_n(rst_n),
+`endif
         .spi_sck(sck), .spi_cs_n(cs_n), .spi_mosi(mosi), .spi_miso(miso));
 
     // one 56-clock SPI frame, SCK = clk/12

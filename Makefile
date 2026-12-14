@@ -12,7 +12,7 @@ RTL   := rtl/cg_cells.v rtl/sparse_pe.v rtl/sparse_array.v rtl/sparse_sa_top.v
 RTL_D := rtl/cg_cells.v rtl_dense/dense_pe.v rtl_dense/dense_array.v rtl_dense/dense_sa_top.v
 
 .PHONY: all model sim sim-both sim-dense sim-dense-both sim-all \
-        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip clean
+        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl clean
 
 all: sim-all
 
@@ -107,6 +107,14 @@ sim-chip: model
 	iverilog -g2012 -s tb_chip_top -o $(BUILD)/sim_chip.vvp $(RTL) rtl/postproc.v rtl/npu_top.v \
 	  rtl/spi_slave.v rtl/chip_top.v tb/tb_chip_top.v
 	cd $(BUILD) && vvp sim_chip.vvp
+
+# whole chip at gate level: final netlist of the 'chip' OpenLane run (scripts/ol_run.sh chip ...),
+# SPI-pin test; the netlist's buffers are 16 beats, so M=16. Takes ~5 min.
+PDKV ?= $(shell find $${PDK_ROOT:-$$HOME/.volare} -path '*sky130A/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v' 2>/dev/null | head -1)
+sim-chip-gl: model
+	iverilog -g2012 -DGL -DFUNCTIONAL -DUNIT_DELAY='#0' -s tb_chip_top -P tb_chip_top.M=16 \
+	  -o $(BUILD)/gl_chip.vvp $(dir $(PDKV))primitives.v $(PDKV) openlane/runs/chip/final/nl/chip_top.nl.v tb/tb_chip_top.v
+	cd $(BUILD) && vvp -n gl_chip.vvp
 
 clean:
 	rm -rf $(BUILD)

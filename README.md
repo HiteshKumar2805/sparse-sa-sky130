@@ -138,7 +138,12 @@ Sky130, 25 ns, 4 lanes (`RUN_2026-12-13_18-25-22`, run directory no longer kept)
 worst setup +8.52 ns, worst hold +0.125 ns, DRC and LVS pass, 5 residual antenna nets.
 
 ## Whole chip (`rtl/chip_top.v`)
-SPI slave -> host bus -> `npu_top` (buffers, controller, array, postproc). `make sim-npu` (bus) and `make sim-chip` (SPI pins). Frame: 56 SCK clocks = cmd[8] addr[16] data[32]; SCK <= clk/12. ASIC: `openlane openlane/config_chip.json` (buffers default to 16 beats).
+SPI slave -> host bus -> `npu_top` (buffers, controller, array, postproc). `make sim-npu` (bus) and `make sim-chip` (SPI pins). Frame: 56 SCK clocks = cmd[8] addr[16] data[32]; SCK <= clk/12. ASIC: `scripts/ol_run.sh chip openlane/config_chip.json` (buffers default to 16 beats).
+
+Sky130, 25 ns, zero-skip clock gating (run tag `chip`): 703,884 um2 std-cell area (675,605 um2 logic),
+7,173 flops, 128 ICGs, worst setup +4.30 ns, worst hold +0.087 ns, DRC 0 (route, Magic, KLayout),
+LVS 0, 15 residual antenna nets. The final netlist passes the SPI-pin testbench at gate level
+(`make sim-chip-gl`: weights and X written over SPI, two runs, all outputs bit-exact).
 
 ## Known limits
 
@@ -147,8 +152,8 @@ SPI slave -> host bus -> `npu_top` (buffers, controller, array, postproc). `make
 - Zero-skip covers zero activations; a zero weight still lets the multiplier toggle with its activation.
 - Power is from a single typical corner with a 64-vector workload; compare variants, not absolute mW.
 - Every run leaves 3-11 residual antenna nets and non-gating max slew/cap warnings.
-- `npu_top` / `chip_top` use zero-skip clock gating in RTL, but only the array variants have been
-  through the full flow and power analysis; `config_chip.json` has not been run.
+- The whole chip has been through the full flow and a gate-level functional check, but power was
+  only analysed for the array variants.
 
 ## Power with real switching activity
 `scripts/power.sh <run dir> <label> <vector dir> [sparse|dense]`: gate-level simulation of the final
