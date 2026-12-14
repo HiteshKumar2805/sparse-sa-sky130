@@ -1,0 +1,10 @@
+# OpenLane run directories (18+ GB); results are summarised in results/ppa/
+openlane/runs/
+# simulation, power and log outputs (regenerable)
+build/
+power_log.txt
+*.vcd
+*.vvp
+__pycache__/
+# superseded copy of the old zero-skip-off top (replaced by VERILOG_DEFINES in config_zs0.json)
+rtl_zs0/

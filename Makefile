@@ -1,0 +1,112 @@
+# 2:4 sparse systolic array and its dense baseline - simulation and synthesis helpers
+# Needs: python3 + numpy, iverilog (sim), yosys (synth). Run inside the OpenLane nix-shell.
+
+R    ?= 4
+N    ?= 4
+M    ?= 64
+ZS   ?= 1
+CG   ?= 1
+SEED ?= 1
+BUILD := build
+RTL   := rtl/cg_cells.v rtl/sparse_pe.v rtl/sparse_array.v rtl/sparse_sa_top.v
+RTL_D := rtl/cg_cells.v rtl_dense/dense_pe.v rtl_dense/dense_array.v rtl_dense/dense_sa_top.v
+
+.PHONY: all model sim sim-both sim-dense sim-dense-both sim-all \
+        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip clean
+
+all: sim-all
+
+# golden model + dataflow check + hex vectors (no Verilog tools needed)
+model:
+	python3 model/gen_vectors.py --R $(R) --N $(N) --M $(M) --seed $(SEED) --out $(BUILD)
+
+sim: model
+	iverilog -g2012 -s tb_sparse_sa \
+	  -P tb_sparse_sa.R=$(R) -P tb_sparse_sa.N=$(N) -P tb_sparse_sa.M=$(M) -P tb_sparse_sa.ZS=$(ZS) -P tb_sparse_sa.CG=$(CG) \
+	  -o $(BUILD)/sim.vvp $(RTL) tb/tb_sparse_sa.v
+	cd $(BUILD) && vvp sim.vvp
+
+# all four ZERO_SKIP x CLOCK_GATE variants; every one must PASS with identical outputs
+sim-both:
+	$(MAKE) sim ZS=0 CG=0
+	$(MAKE) sim ZS=0 CG=1
+	$(MAKE) sim ZS=1 CG=0
+	$(MAKE) sim ZS=1 CG=1
+
+# dense baseline: same weights (pruned, stored densely), same expected outputs
+sim-dense: model
+	iverilog -g2012 -s tb_dense_sa \
+	  -P tb_dense_sa.R=$(R) -P tb_dense_sa.N=$(N) -P tb_dense_sa.M=$(M) -P tb_dense_sa.ZS=$(ZS) -P tb_dense_sa.CG=$(CG) \
+	  -o $(BUILD)/sim_dense.vvp $(RTL_D) tb/tb_dense_sa.v
+	cd $(BUILD) && vvp sim_dense.vvp
+
+sim-dense-both:
+	$(MAKE) sim-dense ZS=0 CG=0
+	$(MAKE) sim-dense ZS=0 CG=1
+	$(MAKE) sim-dense ZS=1 CG=0
+	$(MAKE) sim-dense ZS=1 CG=1
+
+sim-all: sim-both sim-dense-both
+
+# technology-independent gate count
+synth-generic:
+	mkdir -p $(BUILD)
+	yosys -q -l $(BUILD)/synth_generic.log -p "read_verilog -sv $(RTL); \
+	  chparam -set R $(R) -set N $(N) -set ZERO_SKIP $(ZS) -set CLOCK_GATE $(CG) sparse_sa_top; \
+	  synth -top sparse_sa_top -flatten; stat"
+	@tail -n 40 $(BUILD)/synth_generic.log
+
+# FPGA resource mapping for a Lattice ECP5 (open flow)
+synth-ecp5:
+	mkdir -p $(BUILD)
+	yosys -q -l $(BUILD)/synth_ecp5.log -p "read_verilog -sv $(RTL); \
+	  chparam -set R $(R) -set N $(N) -set ZERO_SKIP $(ZS) -set CLOCK_GATE $(CG) sparse_sa_top; \
+	  synth_ecp5 -top sparse_sa_top -json $(BUILD)/sparse_sa_ecp5.json; stat"
+	@tail -n 40 $(BUILD)/synth_ecp5.log
+
+synth-dense-generic:
+	mkdir -p $(BUILD)
+	yosys -q -l $(BUILD)/synth_dense_generic.log -p "read_verilog -sv $(RTL_D); \
+	  chparam -set R $(R) -set N $(N) -set ZERO_SKIP $(ZS) -set CLOCK_GATE $(CG) dense_sa_top; \
+	  synth -top dense_sa_top -flatten; stat"
+	@tail -n 40 $(BUILD)/synth_dense_generic.log
+
+synth-dense-ecp5:
+	mkdir -p $(BUILD)
+	yosys -q -l $(BUILD)/synth_dense_ecp5.log -p "read_verilog -sv $(RTL_D); \
+	  chparam -set R $(R) -set N $(N) -set ZERO_SKIP $(ZS) -set CLOCK_GATE $(CG) dense_sa_top; \
+	  synth_ecp5 -top dense_sa_top -json $(BUILD)/dense_sa_ecp5.json; stat"
+	@tail -n 40 $(BUILD)/synth_dense_ecp5.log
+
+# accuracy of the 2:4 INT8 network on the digits dataset, checked through the array model
+# needs numpy and scikit-learn
+accuracy:
+	python3 model/accuracy_experiment.py --seeds 10 --out results/accuracy
+
+# post-processing stage (bias, requant, ReLU/saturate): vectors from the real quantized network + random
+# needs numpy; scikit-learn optional (falls back to random-only beats)
+sim-pp:
+	python3 model/gen_postproc_vectors.py --out $(BUILD)/pp
+	iverilog -g2012 -s tb_postproc -P tb_postproc.B=$$(wc -l < $(BUILD)/pp/in.hex) \
+	  -o $(BUILD)/sim_pp.vvp rtl/postproc.v tb/tb_postproc.v
+	cd $(BUILD) && vvp sim_pp.vvp
+
+synth-pp-generic:
+	mkdir -p $(BUILD)
+	yosys -q -l $(BUILD)/synth_pp_generic.log -p "read_verilog -sv rtl/postproc.v; \
+	  synth -top postproc -flatten; stat"
+	@tail -n 40 $(BUILD)/synth_pp_generic.log
+
+# whole core through the host bus (array + postproc + buffers + controller)
+sim-npu: model
+	iverilog -g2012 -s tb_npu_top -o $(BUILD)/sim_npu.vvp $(RTL) rtl/postproc.v rtl/npu_top.v tb/tb_npu_top.v
+	cd $(BUILD) && vvp sim_npu.vvp
+
+# whole chip through the SPI pins
+sim-chip: model
+	iverilog -g2012 -s tb_chip_top -o $(BUILD)/sim_chip.vvp $(RTL) rtl/postproc.v rtl/npu_top.v \
+	  rtl/spi_slave.v rtl/chip_top.v tb/tb_chip_top.v
+	cd $(BUILD) && vvp sim_chip.vvp
+
+clean:
+	rm -rf $(BUILD)

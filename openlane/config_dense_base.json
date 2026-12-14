@@ -1,0 +1,23 @@
+{
+  "DESIGN_NAME": "dense_sa_top",
+  "VERILOG_FILES": [
+    "dir::../rtl/cg_cells.v",
+    "dir::../rtl_dense/dense_pe.v",
+    "dir::../rtl_dense/dense_array.v",
+    "dir::../rtl_dense/dense_sa_top.v"
+  ],
+  "VERILOG_DEFINES": [
+    "SA_ZERO_SKIP=0",
+    "SA_CLOCK_GATE=0"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 25,
+  "FP_CORE_UTIL": 35,
+  "PL_TARGET_DENSITY_PCT": 45,
+  "DIODE_ON_PORTS": "in",
+  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "GRT_ANTENNA_ITERS": 10,
+  "GRT_ANTENNA_MARGIN": 40,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 30,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 30
+}

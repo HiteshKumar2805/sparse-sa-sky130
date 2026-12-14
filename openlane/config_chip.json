@@ -1,0 +1,27 @@
+{
+  "DESIGN_NAME": "chip_top",
+  "VERILOG_FILES": [
+    "dir::../rtl/cg_cells.v",
+    "dir::../rtl/sparse_pe.v",
+    "dir::../rtl/sparse_array.v",
+    "dir::../rtl/sparse_sa_top.v",
+    "dir::../rtl/postproc.v",
+    "dir::../rtl/npu_top.v",
+    "dir::../rtl/spi_slave.v",
+    "dir::../rtl/chip_top.v"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 25,
+  "FP_CORE_UTIL": 35,
+  "PL_TARGET_DENSITY_PCT": 45,
+  "DIODE_ON_PORTS": "in",
+  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "GRT_ANTENNA_ITERS": 10,
+  "GRT_ANTENNA_MARGIN": 40,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 30,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 30,
+  "VERILOG_DEFINES": [
+    "SKY130_ICG"
+  ],
+  "LINTER_INCLUDE_PDK_MODELS": true
+}
