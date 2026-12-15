@@ -5,13 +5,13 @@
 set -e
 R=openlane/runs
 # label : run dir : kind
+S=${SA_RUN_SUFFIX-_e}   # run tag suffix, as in scripts/summarize.py
 VARIANTS="
-sparse_base:$R/sparse_base:sparse
-sparse_cg:$R/sparse_cg:sparse
-sparse_zscg:$R/sparse_zscg:sparse
-dense_base:$R/dense_base:dense
-dense_zscg:$R/dense_zscg:dense
-sparse_v1iso:$R/RUN_2026-12-13_21-07-16:sparse
+sparse_base:$R/sparse_base$S:sparse
+sparse_cg:$R/sparse_cg$S:sparse
+sparse_zscg:$R/sparse_zscg$S:sparse
+dense_base:$R/dense_base$S:dense
+dense_zscg:$R/dense_zscg$S:dense
 "
 # random 2:4 workload, regenerated on the host with: python3 model/gen_vectors.py --R 4 --N 4 --M 64 --seed 1 --out build/power/vec_rand
 RAND=build/power/vec_rand

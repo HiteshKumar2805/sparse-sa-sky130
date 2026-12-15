@@ -29,6 +29,17 @@ module tb_power;
         .clk(clk), .rst_n(rst_n), .w_we(w_we), .w_row(w_row), .w_col(w_col),
         .w_word(w_word), .x_valid(x_valid), .x_data(x_data), .y_valid(y_valid), .y_data(y_data));
 
+    // timing simulation: compile without -DFUNCTIONAL and with -DSDF_FILE='"<file.sdf>"'
+`ifdef SDF_FILE
+    initial $sdf_annotate(`SDF_FILE, dut);
+    // proof that delays are applied: clock-to-output delay of y_valid (0 without SDF)
+    realtime t_edge; reg shown = 0;
+    always @(posedge clk) t_edge = $realtime;
+    always @(posedge y_valid) if (!shown) begin
+        shown = 1; $display("SDF check: y_valid rises %0.3f ns after the clock edge", $realtime - t_edge);
+    end
+`endif
+
     reg [WW-1:0] wmem [0:15];
     reg [127:0] xmem [0:M-1];
     reg [127:0] ymem [0:M-1];
@@ -55,8 +66,10 @@ module tb_power;
         w_we = 0;
         repeat (2) @(negedge clk);
 
-        $dumpfile(vcdname);
-        $dumpvars(0, dut);
+        if (!$test$plusargs("novcd")) begin   // +novcd: functional/timing check only
+            $dumpfile(vcdname);
+            $dumpvars(0, dut);
+        end
         for (m = 0; m < M; m = m + 1) begin
             x_valid = 1; x_data = xmem[m];
             @(negedge clk);

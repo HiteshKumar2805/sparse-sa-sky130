@@ -24,5 +24,5 @@ grep -q "RESULT: PASS" "$OUT/gl.log"
 # activity window matches the dumped window (else power is underestimated)
 awk 'BEGIN{o=-1} /^#[0-9]+$/{t=substr($0,2)+0; if(o<0)o=t; print "#" (t-o); next} {print}' \
   "$OUT/power.vcd" > "$OUT/power0.vcd"
-ODB=$(ls "$RUN"/final/odb/*.odb | head -1) LIB=$LIB SDC=$SDC SPEF=${SPEF:-} VCD=$OUT/power0.vcd \
+ODB=$(ls "$RUN"/final/odb/*.odb | head -1) LIB=$LIB SDC=$SDC SPEF=${SPEF:-} VCD=$OUT/power0.vcd IRDIR=$OUT \
   openroad -no_splash -exit scripts/power.tcl | tee "$OUT/power.rpt"

@@ -8,7 +8,8 @@
 // lanes are held and their products masked; enable registers sit behind
 // integrated clock gates), so the comparison isolates the 2:4 structure.
 module dense_pe #(
-    parameter ACC_W      = 32,
+    parameter DATA_W     = 8,     // INT8 operands
+    parameter ACC_W      = 32,    // 32-bit accumulator
     parameter ZERO_SKIP  = 1,
     parameter CLOCK_GATE = 1
 ) (
@@ -17,14 +18,14 @@ module dense_pe #(
 
     // weight load: {w3[7:0], w2[7:0], w1[7:0], w0[7:0]}
     input  wire                     w_load,
-    input  wire [31:0]              w_word,
+    input  wire [4*DATA_W-1:0]      w_word,
 
     // activations: four int8 values, element 0 in [7:0]; a_zero[b] = byte b is 0
     input  wire                     a_valid_in,
-    input  wire [31:0]              a_in,
+    input  wire [4*DATA_W-1:0]      a_in,
     input  wire [3:0]               a_zero_in,
     output reg                      a_valid_out,
-    output wire [31:0]              a_out,
+    output wire [4*DATA_W-1:0]      a_out,
     output wire [3:0]               a_zero_out,
 
     // partial sums flow downwards
@@ -38,16 +39,16 @@ module dense_pe #(
     localparam ZS = (ZERO_SKIP  != 0) ? 1 : 0;
     localparam CG = (CLOCK_GATE != 0) ? 1 : 0;
 
-    wire [31:0] wq;
-    cg_reg #(.W(32), .ICG(CG), .RST(1)) u_w (
+    wire [4*DATA_W-1:0] wq;
+    cg_reg #(.W(4*DATA_W), .ICG(CG), .RST(1)) u_w (
         .clk(clk), .rst_n(rst_n), .en(w_load), .d(w_word), .q(wq));
 
     genvar b;
     generate
         for (b = 0; b < 4; b = b + 1) begin : g_lane
             wire ld = a_valid_in & ((ZS != 0) ? ~a_zero_in[b] : 1'b1);
-            cg_reg #(.W(8), .ICG(CG), .RST(1)) u_a (
-                .clk(clk), .rst_n(rst_n), .en(ld), .d(a_in[8*b +: 8]), .q(a_out[8*b +: 8]));
+            cg_reg #(.W(DATA_W), .ICG(CG), .RST(1)) u_a (
+                .clk(clk), .rst_n(rst_n), .en(ld), .d(a_in[DATA_W*b +: DATA_W]), .q(a_out[DATA_W*b +: DATA_W]));
         end
 
         if (ZS != 0) begin : g_zf
@@ -67,13 +68,13 @@ module dense_pe #(
     wire        [3:0]       act;
     generate
         for (b = 0; b < 4; b = b + 1) begin : g_mul
-            wire signed [7:0]  s = a_in[8*b +: 8];
-            wire signed [7:0]  w = wq[8*b +: 8];
-            wire               z = (ZS != 0) ? a_zero_in[b] : (s == 8'sd0);
-            wire signed [15:0] m = s * w;
-            wire signed [15:0] p = ((ZS != 0) && z) ? 16'sd0 : m;
-            assign px[b]  = {{(ACC_W-16){p[15]}}, p};
-            assign act[b] = a_valid_in & ~z & (w != 8'sd0);
+            wire signed [DATA_W-1:0]   s = a_in[DATA_W*b +: DATA_W];
+            wire signed [DATA_W-1:0]   w = wq[DATA_W*b +: DATA_W];
+            wire                       z = (ZS != 0) ? a_zero_in[b] : (s == 0);
+            wire signed [2*DATA_W-1:0] m = s * w;
+            wire signed [2*DATA_W-1:0] p = ((ZS != 0) && z) ? {(2*DATA_W){1'b0}} : m;
+            assign px[b]  = {{(ACC_W-2*DATA_W){p[2*DATA_W-1]}}, p};
+            assign act[b] = a_valid_in & ~z & (w != 0);
         end
     endgenerate
     assign active = act;

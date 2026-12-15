@@ -8,3 +8,8 @@ power_log.txt
 __pycache__/
 # superseded copy of the old zero-skip-off top (replaced by VERILOG_DEFINES in config_zs0.json)
 rtl_zs0/
+paper/*.aux
+paper/*.log
+paper/*.out
+openlane/config_try_*.json
+data/

@@ -42,6 +42,16 @@ module tb_sparse_sa;
     reg [N*ACC_W-1:0]   ymem [0:M-1];
     reg [31:0]          smem [0:0];
 
+    // configuration report and check (spec: 4x4 array, INT8, 32-bit accumulators)
+    initial begin
+        $display("CONFIG: %0dx%0d array (K=%0d), INT%0d operands, %0d-bit accumulators, ZERO_SKIP=%0d CLOCK_GATE=%0d",
+                 dut.R, dut.N, 4*dut.R, dut.DATA_W, dut.ACC_W, ZS, CG);
+        if (dut.DATA_W != 8 || dut.ACC_W != 32 || $bits(y_data) != N*32 || $bits(x_data) != R*4*8) begin
+            $display("RESULT: FAIL (configuration is not INT8 / 32-bit accumulator)");
+            $finish;
+        end
+    end
+
     function integer popcnt;
         input [R*N*2-1:0] v;
         integer q;

@@ -7,56 +7,110 @@ Both have the same dataflow, interface, latency (R+N-1 cycles) and the same opti
 zero-skip clock gating (`ZERO_SKIP`, `CLOCK_GATE`), so any area/timing/power difference at the
 same feature level comes from the 2:4 structure. Results: [Results](#results).
 
+## Specification
+
+| Item | Value |
+|---|---|
+| Array size | 4×4 PEs (`R = 4`, `N = 4`), K = 16 |
+| Data type | INT8 signed weights and activations |
+| Accumulator | 32-bit signed (`ACC_W = 32`) |
+| Sparsity | 2:4 structured (2 multipliers per PE; dense baseline: 4) |
+| Dataflow | Weight-stationary |
+| Secondary feature | Zero-skip clock gating (`ZERO_SKIP`, `CLOCK_GATE`) |
+| Technology / clock | Sky130 hd, 25 ns (40 MHz) |
+
+## Build order
+
+1. RTL simulation: `make sim-all` (all 8 array variants), `make sim-npu`, `make sim-chip`
+2. Test vectors: `python3 model/gen_vectors.py --R 4 --N 4 --M 64 --seed 1 --out build/power/vec_rand`
+3. Layout, one run per variant: `scripts/ol_run.sh <label>_p openlane/<config>.json`
+4. Post-route antenna ECO + OpenLane signoff: `scripts/antenna_eco.sh <label>_p openlane/<config>.json <label>_e`
+   (the `_e` runs are the final layouts; STA, DRC, LVS, antenna, IR drop are OpenLane's own steps)
+5. Gate-level verification: `scripts/sdf_sim.py <run> sparse|dense|chip`, `scripts/eqy.sh <config> <run>`,
+   `scripts/sec_check.py <config> <run>`, then `python3 scripts/collect_verification.py`
+6. Power, IR drop, EM: `scripts/power_all.sh` (OpenLane nix-shell), then `python3 scripts/summarize.py`
+7. AI inference on the NPU: `make infer` (digits), `python3 model/infer_chip.py --dataset mnist`;
+   gate-level chip energy: `scripts/chip_power.sh openlane/runs/chip_e build/chip_infer`
+8. Paper: `make paper` (figures, tables and numbers from `results/`, then `paper/main.pdf`)
+
 ## Results
 
-Sky130 hd, 4x4 array (K=16, N=4), 25 ns clock, full OpenLane 2 flow to GDS for every variant,
-DRC 0 and LVS 0 on all. Power is OpenSTA `report_power` with SPEF parasitics and switching
-activity from a gate-level simulation of each final netlist (typical corner); the gate-level
-run must reproduce the expected outputs bit-exactly before power is reported.
+Sky130 hd, 4x4 array (K=16, N=4), INT8 operands, 32-bit accumulators, 25 ns clock (40 MHz), full
+OpenLane 2 flow to GDS for every variant plus the post-route antenna ECO. All final layouts
+(`*_e` runs): DRC 0 (Magic, KLayout), LVS 0, antenna 0, setup and hold met at all 9 STA corners.
+Power is OpenSTA `report_power` with SPEF parasitics and switching activity from a gate-level
+simulation of each final netlist (typical corner); the gate-level run must reproduce the
+expected outputs bit-exactly before power is reported.
 Full table: `results/ppa/summary.md` (regenerate with `python3 scripts/summarize.py`).
 
-| Variant | Logic area (um2) | Setup WS (ns) | Power, random (mW) | Power, real MLP (mW) |
-|---|---|---|---|---|
-| sparse, baseline | 233,100 | +7.23 | 12.00 | 10.60 |
-| sparse, clock gating only | 223,930 | +6.60 | 11.80 (-1.7%) | 10.50 (-0.9%) |
-| **sparse, zero-skip clock gating** | **208,694** | +5.19 | **9.41 (-21.6%)** | **8.53 (-19.5%)** |
-| dense, baseline | 390,677 | +6.22 | 15.80 | 13.50 |
-| dense, zero-skip clock gating | 323,829 | +5.12 | 10.80 (-31.6%) | 9.55 (-29.3%) |
+| Variant | Logic area (um2) | Setup WS (ns) | Hold WS (ns) | Power, random (mW) | Power, real MLP (mW) |
+|---|---|---|---|---|---|
+| sparse, baseline | 228,101 | +6.49 | +0.101 | 12.60 | 11.10 |
+| sparse, clock gating only | 220,414 | +6.12 | +0.123 | 12.20 (-3.2%) | 10.80 (-2.7%) |
+| **sparse, zero-skip clock gating** | **202,923** | +0.21 | +0.111 | **9.66 (-23.3%)** | **8.79 (-20.8%)** |
+| dense, baseline | 372,411 | +4.21 | +0.081 | 16.40 | 13.90 |
+| dense, zero-skip clock gating | 313,970 | +3.21 | +0.103 | 11.00 (-32.9%) | 9.77 (-29.7%) |
+| whole chip (SPI + buffers + array + postproc) | 639,591 | +1.34 | +0.100 | 22.3 (inference) | |
 
 2:4 sparse vs dense at the same feature level:
 
 | | Logic area | Power, random | Power, real |
 |---|---|---|---|
-| baseline (no gating) | -40.3% | -24.1% | -21.5% |
-| zero-skip clock gating | -35.6% | -12.9% | -10.7% |
+| baseline (no gating) | -38.8% | -23.2% | -20.1% |
+| zero-skip clock gating | -35.4% | -12.2% | -10.0% |
 
-Accuracy cost of 2:4 (digits MLP, INT8, 10 seeds): 97.49% vs 97.64% dense (`results/accuracy/summary.md`).
+Worst static IR drop is below 1 mV on every variant. Remaining max-slew warnings (3-21 per array,
+55 on the chip) are at the slow corner only and are included in the slack; the largest are on
+the `clk` input net, which a pad driver would drive in a packaged chip.
+
+Accuracy cost of 2:4 (INT8, after fine-tuning): digits MLP 97.49% vs 97.64% dense (10 seeds),
+MNIST 784-128-10 MLP 97.90% vs 97.75% dense (3 seeds) (`results/accuracy/`, `results/mnist/`).
+
+End-to-end inference on the NPU (RTL, bit-exact with the integer reference):
+
+| | digits 64-32-10 | MNIST 784-128-10 |
+|---|---|---|
+| test images | 450 | 1,000 |
+| accuracy on the NPU | 97.33% | 98.10% |
+| cycles per image | 104 | 4,300 |
+| images/s at 40 MHz | 384,172 | 9,302 |
+| effective GOPS | 1.82 | 1.89 |
+
+Gate-level energy on the final chip netlist (`results/inference/chip_power.json`): 22.3 mW average
+compute power, 84 nJ per digits image; all 128 values read back over the SPI pins match.
+
+Verification of the final netlists (`results/signoff/verification.json`): SDF-annotated
+simulation at the slow corner passes for the sparse array, dense array and chip; partitioned
+equivalence proves 98.8% of the sparse array's partitions (the rest are register bits synthesis
+removed as sign extension, plus one adder that times out); a whole-design sequential miter is
+checked by bounded model checking.
 
 Observations
-- 2:4 halves the multipliers per PE: 40% less logic area and 21-24% less power than dense, at the same clock.
-- Zero-skip clock gating is what saves power (-20% sparse, -30% dense). Clock gating alone
-  (valid/weight gating) is almost neutral here: it removes sequential power but the ICGs and the
-  split clock tree add about as much clock power back, because the workload keeps `valid` high.
+- 2:4 halves the multipliers per PE: 35-39% less logic area and 20-23% less power than dense, at the same clock.
+- Zero-skip clock gating is what saves power (-21 to -23% sparse, -30 to -33% dense). Clock gating
+  alone (valid/weight gating) is almost neutral here: it removes sequential power but the ICGs and
+  the split clock tree add about as much clock power back, because the workload keeps `valid` high.
 - Zero-skip helps dense more because dense has more multiplier switching to remove: each of its
   4 multipliers per PE is fed straight from an activation lane, so every held zero byte silences a
-  multiplier. With it, the sparse/dense power gap narrows to 11-13% while the area gap stays at 36%.
-- The v1 zero-skip (operand forced to 0, no gating; `RUN_2026-12-13_21-07-16`) saved only 0.8-0.9%:
-  forcing an operand to 0 still toggles the multiplier. Holding the operand is what matters.
+  multiplier. With it, the sparse/dense power gap narrows to 10-12% while the area gap stays at 35%.
 - Logic area excludes fill/tap/decap cells; ICGs make the design smaller because they replace
   per-bit recirculating muxes.
 
 ```
 model/gen_vectors.py   golden model, cycle-accurate dataflow model, hex vectors
-rtl/                   2:4 sparse design (sparse_pe, sparse_array, sparse_sa_top)
+model/infer_chip.py    closed-loop MLP inference on the NPU (digits / MNIST)
+rtl/                   2:4 sparse design (sparse_pe, sparse_array, sparse_sa_top), npu_top, chip_top
 rtl_dense/             dense baseline (dense_pe, dense_array, dense_sa_top)
 rtl/cg_cells.v         clock-gating helpers: ICG (sky130 dlclkp with SKY130_ICG) and gated register
 tb/                    self-checking testbenches (bit-exact, latency, MAC-activity check)
-scripts/               gate-level power flow (power.sh, power_all.sh, power.tcl), PPA table (summarize.py)
+scripts/               OpenLane wrappers, antenna ECO, power, verification, summaries, paper assets
+paper/                 research paper (make paper)
 openlane/config.json            sparse, zero-skip clock gating      (run tag sparse_zscg)
 openlane/config_cg.json         sparse, clock gating only           (sparse_cg)
 openlane/config_zs0.json        sparse, baseline                    (sparse_base)
 openlane/config_dense.json      dense, zero-skip clock gating       (dense_zscg)
 openlane/config_dense_base.json dense, baseline                     (dense_base)
+openlane/config_chip.json       whole chip                          (chip)
 ```
 
 ## Zero-skip clock gating
@@ -138,22 +192,24 @@ Sky130, 25 ns, 4 lanes (`RUN_2026-12-13_18-25-22`, run directory no longer kept)
 worst setup +8.52 ns, worst hold +0.125 ns, DRC and LVS pass, 5 residual antenna nets.
 
 ## Whole chip (`rtl/chip_top.v`)
-SPI slave -> host bus -> `npu_top` (buffers, controller, array, postproc). `make sim-npu` (bus) and `make sim-chip` (SPI pins). Frame: 56 SCK clocks = cmd[8] addr[16] data[32]; SCK <= clk/12. ASIC: `scripts/ol_run.sh chip openlane/config_chip.json` (buffers default to 16 beats).
+SPI slave -> host bus -> `npu_top` (buffers, controller, array, postproc). `make sim-npu` (bus) and `make sim-chip` (SPI pins). Frame: 56 SCK clocks = cmd[8] addr[16] data[32]; SCK <= clk/12. ASIC: `scripts/ol_run.sh chip_p openlane/config_chip.json`, then the antenna ECO (buffers default to 16 beats).
+The reset synchronizer releases on the falling clock edge (last stage), which gives the reset tree
+half a clock period of removal margin; with a rising-edge release the async-reset pins failed hold.
 
-Sky130, 25 ns, zero-skip clock gating (run tag `chip`): 703,884 um2 std-cell area (675,605 um2 logic),
-7,173 flops, 128 ICGs, worst setup +4.30 ns, worst hold +0.087 ns, DRC 0 (route, Magic, KLayout),
-LVS 0, 15 residual antenna nets. The final netlist passes the SPI-pin testbench at gate level
-(`make sim-chip-gl`: weights and X written over SPI, two runs, all outputs bit-exact).
+Sky130, 25 ns, zero-skip clock gating (run tag `chip_e`): 639,591 um2 logic area, 7,181 flops,
+128 ICGs, worst setup +1.34 ns, worst hold +0.100 ns, DRC 0 (route, Magic, KLayout), LVS 0,
+antenna 0. The final netlist passes the SPI-pin testbench at gate level, with SDF cell delays at
+the slow corner, and runs an MLP slice over SPI bit-exactly (`scripts/chip_power.sh`).
 
 ## Known limits
 
 - Row 0 / column 0 PEs take activations straight from the input port, so their multipliers are not
   shielded by a held register (every other PE is).
 - Zero-skip covers zero activations; a zero weight still lets the multiplier toggle with its activation.
-- Power is from a single typical corner with a 64-vector workload; compare variants, not absolute mW.
-- Every run leaves 3-11 residual antenna nets and non-gating max slew/cap warnings.
-- The whole chip has been through the full flow and a gate-level functional check, but power was
-  only analysed for the array variants.
+- Power is from a single typical corner; compare variants, not absolute mW.
+- Max-slew warnings remain at the slow corner (see Results); no SI/crosstalk analysis, DFT/scan or pad ring.
+- Formal equivalence of the routed netlist is partitioned (98.8% proven) plus bounded sequential
+  checking, not a complete unbounded proof.
 
 ## Power with real switching activity
 `scripts/power.sh <run dir> <label> <vector dir> [sparse|dense]`: gate-level simulation of the final

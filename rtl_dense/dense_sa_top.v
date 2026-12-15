@@ -3,7 +3,7 @@
 // Interface
 //   weights : pulse w_we for one PE per cycle with w_row / w_col / w_word
 //             w_word = {w3, w2, w1, w0}, four int8 weights, w0 in the low byte
-//   inputs  : one K-vector per cycle (K = 4*R), x_data[32*r +: 32] is group r,
+//   inputs  : one K-vector per cycle (K = 4*R), x_data[4*DATA_W*r +: 4*DATA_W] is group r,
 //             element 0 of a group in its low byte
 //   outputs : one N-vector per cycle, y_data[ACC_W*j +: ACC_W] is column j
 //   latency : y_valid appears R+N-1 cycles after the matching x_valid
@@ -25,9 +25,10 @@
 `define SA_CLOCK_GATE 1
 `endif
 module dense_sa_top #(
-    parameter R          = 4,
-    parameter N          = 4,
-    parameter ACC_W      = 32,
+    parameter R          = 4,     // 4x4 array: R rows (K = 4*R) ...
+    parameter N          = 4,     // ... by N columns
+    parameter DATA_W     = 8,     // INT8 weights and activations
+    parameter ACC_W      = 32,    // 32-bit accumulators
     parameter ZERO_SKIP  = `SA_ZERO_SKIP,
     parameter CLOCK_GATE = `SA_CLOCK_GATE,
     parameter RW         = (R > 1) ? $clog2(R) : 1,
@@ -39,10 +40,10 @@ module dense_sa_top #(
     input  wire                  w_we,
     input  wire [RW-1:0]         w_row,
     input  wire [CW-1:0]         w_col,
-    input  wire [31:0]           w_word,
+    input  wire [4*DATA_W-1:0]   w_word,
 
     input  wire                  x_valid,
-    input  wire [R*32-1:0]       x_data,
+    input  wire [R*4*DATA_W-1:0] x_data,
 
     output wire                  y_valid,
     output wire [N*ACC_W-1:0]    y_data
@@ -50,11 +51,20 @@ module dense_sa_top #(
 
     localparam ZS = (ZERO_SKIP  != 0) ? 1 : 0;
     localparam CG = (CLOCK_GATE != 0) ? 1 : 0;
+    localparam GW = 4*DATA_W;   // one activation group (4 values)
+
+    // configuration check: the accumulator must hold a full K-term dot product
+    // (2*DATA_W product bits + log2(K) growth bits); an undefined module stops elaboration
+    generate
+        if (DATA_W < 2 || ACC_W < 2*DATA_W + $clog2(4*R) || ACC_W > 64) begin : g_bad_config
+            ERROR_invalid_DATA_W_or_ACC_W u_err ();
+        end
+    endgenerate
 
     // ------------------------------------------------------------------
     // input skew: row r passes through r register stages
     // ------------------------------------------------------------------
-    wire [R*32-1:0] row_a;
+    wire [R*GW-1:0] row_a;
     wire [R*4-1:0]  row_z;
     wire [R-1:0]    row_v;
 
@@ -62,13 +72,13 @@ module dense_sa_top #(
     generate
         for (r = 0; r < R; r = r + 1) begin : g_in
             // stage 0 is the input itself, stage k the k-th register
-            wire [(r+1)*32-1:0] sa;
+            wire [(r+1)*GW-1:0] sa;
             wire [(r+1)*4-1:0]  sz;
             wire [r:0]          sv;
-            assign sa[31:0] = x_data[r*32 +: 32];
+            assign sa[GW-1:0] = x_data[r*GW +: GW];
             assign sv[0]    = x_valid;
             for (b = 0; b < 4; b = b + 1) begin : g_z0
-                assign sz[b] = (ZS != 0) ? (x_data[r*32 + 8*b +: 8] == 8'd0) : 1'b0;
+                assign sz[b] = (ZS != 0) ? (x_data[r*GW + DATA_W*b +: DATA_W] == 0) : 1'b0;
             end
 
             for (k = 1; k <= r; k = k + 1) begin : g_st
@@ -82,9 +92,9 @@ module dense_sa_top #(
                 for (b = 0; b < 4; b = b + 1) begin : g_b
                     wire ld = ((CG != 0) ? sv[k-1] : 1'b1) &
                               ((ZS != 0) ? ~sz[(k-1)*4 + b] : 1'b1);
-                    cg_reg #(.W(8), .ICG(CG), .RST(0)) u_b (
+                    cg_reg #(.W(DATA_W), .ICG(CG), .RST(0)) u_b (
                         .clk(clk), .rst_n(rst_n), .en(ld),
-                        .d(sa[(k-1)*32 + 8*b +: 8]), .q(sa[k*32 + 8*b +: 8]));
+                        .d(sa[(k-1)*GW + DATA_W*b +: DATA_W]), .q(sa[k*GW + DATA_W*b +: DATA_W]));
                 end
 
                 if (ZS != 0) begin : g_zf
@@ -96,7 +106,7 @@ module dense_sa_top #(
                 end
             end
 
-            assign row_a[r*32 +: 32] = sa[r*32 +: 32];
+            assign row_a[r*GW +: GW] = sa[r*GW +: GW];
             assign row_z[r*4 +: 4]   = sz[r*4 +: 4];
             assign row_v[r]          = sv[r];
         end
@@ -116,6 +126,7 @@ module dense_sa_top #(
     dense_array #(
         .R          (R),
         .N          (N),
+        .DATA_W     (DATA_W),
         .ACC_W      (ACC_W),
         .ZERO_SKIP  (ZS),
         .CLOCK_GATE (CG)

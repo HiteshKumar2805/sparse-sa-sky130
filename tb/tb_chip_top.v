@@ -4,7 +4,9 @@
 module tb_chip_top;
     parameter M = 64;
     reg clk = 0, rst_n = 0;
-    always #5 clk = ~clk;
+    parameter real HALF = 5.0;       // clk half period (ns); 12.5 = the 25 ns ASIC clock
+    localparam real SP = 12 * HALF;  // SPI half bit: SCK = clk/12
+    always #(HALF) clk = ~clk;
 
     reg  sck = 0, cs_n = 1, mosi = 0;
     wire miso;
@@ -16,6 +18,17 @@ module tb_chip_top;
 `endif
         .spi_sck(sck), .spi_cs_n(cs_n), .spi_mosi(mosi), .spi_miso(miso));
 
+    // timing simulation: compile without -DFUNCTIONAL and with -DSDF_FILE='"<file.sdf>"'
+`ifdef SDF_FILE
+    initial $sdf_annotate(`SDF_FILE, dut);
+    // proof that delays are applied: clock-to-output delay of miso (0 without SDF)
+    realtime t_edge; reg shown = 0;
+    always @(posedge clk) t_edge = $realtime;
+    always @(miso) if (!shown && $realtime > 0) begin
+        shown = 1; $display("SDF check: miso changes %0.3f ns after the clock edge", $realtime - t_edge);
+    end
+`endif
+
     // one 56-clock SPI frame, SCK = clk/12
     task spi(input rdn, input [15:0] a, input [31:0] d, output [31:0] q);
         reg [55:0] frame;
@@ -23,14 +36,14 @@ module tb_chip_top;
         begin
             frame = {7'd0, rdn, a, d};
             q = 0;
-            cs_n = 0; #60;
+            cs_n = 0; #(SP);
             for (b = 55; b >= 0; b = b - 1) begin
                 mosi = frame[b];
-                #60;
+                #(SP);
                 if (b < 32 && rdn) q = {q[30:0], miso};   // sampled just before the rising edge
-                sck = 1; #60; sck = 0;
+                sck = 1; #(SP); sck = 0;
             end
-            #60 cs_n = 1; #200;
+            #(SP) cs_n = 1; #(40 * HALF);
         end
     endtask
 
@@ -77,5 +90,5 @@ module tb_chip_top;
         else $display("RESULT: FAIL");
         $finish;
     end
-    initial begin #400000000; $display("RESULT: FAIL (timeout)"); $finish; end
+    initial begin #(80000000 * HALF); $display("RESULT: FAIL (timeout)"); $finish; end
 endmodule

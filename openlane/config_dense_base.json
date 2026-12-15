@@ -15,9 +15,26 @@
   "FP_CORE_UTIL": 35,
   "PL_TARGET_DENSITY_PCT": 45,
   "DIODE_ON_PORTS": "in",
-  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "RUN_HEURISTIC_DIODE_INSERTION": false,
   "GRT_ANTENNA_ITERS": 10,
-  "GRT_ANTENNA_MARGIN": 40,
-  "DESIGN_REPAIR_MAX_SLEW_PCT": 30,
-  "DESIGN_REPAIR_MAX_CAP_PCT": 30
+  "GRT_ANTENNA_MARGIN": 10,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 45,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 30,
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 60,
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 30,
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 400,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 400,
+  "RSZ_CORNERS": [
+    "nom_tt_025C_1v80",
+    "max_ss_100C_1v60",
+    "min_ff_n40C_1v95"
+  ],
+  "EXTRA_EXCLUDED_CELLS": [
+    "sky130_fd_sc_hd__nor4_1",
+    "sky130_fd_sc_hd__nor4b_1",
+    "sky130_fd_sc_hd__nor4bb_1",
+    "sky130_fd_sc_hd__nor3_1",
+    "sky130_fd_sc_hd__nor3b_1"
+  ]
 }

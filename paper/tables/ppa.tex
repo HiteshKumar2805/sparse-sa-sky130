@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrrrr}
+\hline
+Variant & Logic area & Flops & ICGs & Setup WS & Hold WS & $f_{\max}$ \\
+ & ($\mu$m$^2$) & & & (ns) & (ns) & (MHz) \\
+\hline
+2:4 sparse, baseline & 228,101 & 1,487 & 0 & +6.49 & +0.101 & 54 \\
+2:4 sparse, CG only & 220,414 & 1,487 & 110 & +6.12 & +0.123 & 53 \\
+2:4 sparse, ZS+CG & 202,923 & 1,547 & 128 & +0.21 & +0.111 & 40 \\
+Dense, baseline & 372,411 & 1,711 & 0 & +4.21 & +0.081 & 48 \\
+Dense, ZS+CG & 313,970 & 1,771 & 128 & +3.21 & +0.103 & 46 \\
+\hline
+\end{tabular}

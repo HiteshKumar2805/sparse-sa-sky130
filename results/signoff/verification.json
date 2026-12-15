@@ -1,0 +1,40 @@
+{
+  "suffix": "_e",
+  "sdf": {
+    "sparse_zscg": {
+      "result": "PASS",
+      "corner": "max_ss_100C_1v60"
+    },
+    "dense_zscg": {
+      "result": "PASS",
+      "corner": "max_ss_100C_1v60"
+    },
+    "chip": {
+      "result": "PASS",
+      "corner": "max_ss_100C_1v60"
+    }
+  },
+  "eqy": {
+    "sparse_zscg": {
+      "partitions": 2923,
+      "proved": 2888,
+      "counts": {
+        "FAIL/cec": 28,
+        "PASS/cec": 1204,
+        "PASS/pdr": 1684,
+        "TIMEOUT/cec": 7
+      }
+    }
+  },
+  "sec": {
+    "sparse_zscg": {
+      "verdict": "BOUNDED_PASS",
+      "mutant": false,
+      "seconds": 3683,
+      "bmc_frames": 13,
+      "inputs": 156,
+      "latches": 5821,
+      "ands": 75265
+    }
+  }
+}

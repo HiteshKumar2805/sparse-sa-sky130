@@ -12,7 +12,7 @@ RTL   := rtl/cg_cells.v rtl/sparse_pe.v rtl/sparse_array.v rtl/sparse_sa_top.v
 RTL_D := rtl/cg_cells.v rtl_dense/dense_pe.v rtl_dense/dense_array.v rtl_dense/dense_sa_top.v
 
 .PHONY: all model sim sim-both sim-dense sim-dense-both sim-all \
-        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl clean
+        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl infer paper clean
 
 all: sim-all
 
@@ -82,6 +82,15 @@ synth-dense-ecp5:
 # needs numpy and scikit-learn
 accuracy:
 	python3 model/accuracy_experiment.py --seeds 10 --out results/accuracy
+
+# whole digits MLP on the NPU RTL (needs numpy + scikit-learn and results/accuracy)
+infer:
+	python3 model/infer_chip.py --out results/inference
+
+# paper: figures/tables/numbers from results/, then the PDF
+paper:
+	python3 scripts/paper_assets.py
+	cd paper && pdflatex -interaction=nonstopmode main.tex > /dev/null && pdflatex -interaction=nonstopmode main.tex | tail -1
 
 # post-processing stage (bias, requant, ReLU/saturate): vectors from the real quantized network + random
 # needs numpy; scikit-learn optional (falls back to random-only beats)

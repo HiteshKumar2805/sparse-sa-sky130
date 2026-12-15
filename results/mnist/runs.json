@@ -1,0 +1,47 @@
+[
+  {
+    "seed": 0,
+    "float_dense": 0.9764,
+    "int8_dense": 0.9766,
+    "float_24_oneshot": 0.9524,
+    "int8_24_oneshot": 0.9523,
+    "float_24_finetuned": 0.9797,
+    "int8_24_finetuned": 0.9799,
+    "weights_nonzero_frac": 0.39113664987405544,
+    "input_zero_frac": 0.80773125,
+    "hidden_zero_frac": 0.4510078125,
+    "hw_bit_exact": true,
+    "hw_images": 100,
+    "seconds": 1743.0
+  },
+  {
+    "seed": 1,
+    "float_dense": 0.9775,
+    "int8_dense": 0.9776,
+    "float_24_oneshot": 0.9424,
+    "int8_24_oneshot": 0.9414,
+    "float_24_finetuned": 0.9786,
+    "int8_24_finetuned": 0.9783,
+    "weights_nonzero_frac": 0.39592844773299746,
+    "input_zero_frac": 0.80773125,
+    "hidden_zero_frac": 0.460875,
+    "hw_bit_exact": true,
+    "hw_images": 100,
+    "seconds": 1510.7
+  },
+  {
+    "seed": 2,
+    "float_dense": 0.9787,
+    "int8_dense": 0.9784,
+    "float_24_oneshot": 0.9581,
+    "int8_24_oneshot": 0.9582,
+    "float_24_finetuned": 0.9785,
+    "int8_24_finetuned": 0.9787,
+    "weights_nonzero_frac": 0.3849870119647355,
+    "input_zero_frac": 0.80773125,
+    "hidden_zero_frac": 0.44211328125,
+    "hw_bit_exact": true,
+    "hw_images": 100,
+    "seconds": 775.0
+  }
+]

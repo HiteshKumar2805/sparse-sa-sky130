@@ -8,7 +8,10 @@
 //           1 STATUS R   bit0 = busy, bit1 = done (cleared by start)
 //           2 M      RW  number of X beats (1..DEPTH)
 //           3 MULT   RW  requant multiplier [15:0]
-//           4 CFG    RW  {relu[7], raw[6], shift[5:0]}
+//           4 CFG    RW  {acc[8], relu[7], raw[6], shift[5:0]}
+//                         acc = 1: add the Y buffer's current contents (raw 32-bit sums of a
+//                         previous run) to the array outputs before post-processing, so a
+//                         layer with K > 16 runs as K/16 passes over the same Y buffer
 //           5 CYCLES R   cycles from start to done
 //       h_addr[11:8] = 1  weight words, PE (r,c) at word 4*r + c, 20 bits each
 //       h_addr[11:8] = 2  bias words, lane j at word j
@@ -16,7 +19,10 @@
 //   h_addr[13:12] = 2  Y buffer, word 4*beat + j = lane j of that output beat       (R)
 //
 // Run: write weights, bias, M, MULT, CFG and the X buffer, write CTRL = 1, poll STATUS
-// until done, read the Y buffer. The array and post-processing are fixed at 4 x 4.
+// until done, read the Y buffer.
+// Layer with K = 16*T inputs: T passes with the same output columns; passes 0..T-2 use
+// raw = 1 and bias = 0 (pass 0 with acc = 0, later ones with acc = 1); the last pass uses
+// acc = 1 with the real bias and requantization (or raw for logits). The array and post-processing are fixed at 4 x 4.
 // The buffers are flip-flop arrays for now; a real chip would use SRAM macros.
 module npu_top #(
     parameter DEPTH     = 64,
@@ -49,7 +55,7 @@ module npu_top #(
 
     reg [7:0]   m_reg;
     reg [15:0]  mult_reg;
-    reg         relu_reg, raw_reg;
+    reg         relu_reg, raw_reg, acc_reg;
     reg [5:0]   shift_reg;
     reg [31:0]  cycles;
 
@@ -57,6 +63,7 @@ module npu_top #(
     reg [4:0]   wcnt;
     reg [7:0]   beat;
     reg [7:0]   optr;
+    reg [7:0]   aptr;    // array output beat (accumulate-mode read pointer)
 
     wire [1:0]  area = h_addr[13:12];
     wire [3:0]  sub  = h_addr[11:8];
@@ -76,7 +83,7 @@ module npu_top #(
     wire              arr_y_v;
     wire [N*32-1:0]   arr_y_d;
 
-    sparse_sa_top #(.R(R), .N(N), .ACC_W(32), .ZERO_SKIP(ZERO_SKIP), .CLOCK_GATE(CLOCK_GATE)) u_array (
+    sparse_sa_top #(.R(R), .N(N), .DATA_W(8), .ACC_W(32), .ZERO_SKIP(ZERO_SKIP), .CLOCK_GATE(CLOCK_GATE)) u_array (
         .clk(clk), .rst_n(rst_n),
         .w_we(arr_w_we), .w_row(arr_w_row), .w_col(arr_w_col), .w_word(arr_w_word),
         .x_valid(arr_x_v), .x_data(arr_x_d),
@@ -87,9 +94,21 @@ module npu_top #(
     wire [N*32-1:0]   pp_d;
     wire [N*32-1:0]   bias_flat = {breg[3], breg[2], breg[1], breg[0]};
 
+    // accumulate mode: previous raw sums of this beat are added before post-processing.
+    // ybuf[aptr] is written back only 4 cycles later (post-processing latency), and
+    // every beat has its own address, so the read always sees the previous run's value.
+    wire [N*32-1:0]   acc_prev = ybuf[aptr[AW-1:0]];
+    wire [N*32-1:0]   pp_in;
+    genvar gl;
+    generate
+        for (gl = 0; gl < N; gl = gl + 1) begin : g_acc
+            assign pp_in[32*gl +: 32] = arr_y_d[32*gl +: 32] + (acc_reg ? acc_prev[32*gl +: 32] : 32'd0);
+        end
+    endgenerate
+
     postproc #(.N(N)) u_pp (
         .clk(clk), .rst_n(rst_n),
-        .in_valid(arr_y_v), .in_data(arr_y_d),
+        .in_valid(arr_y_v), .in_data(pp_in),
         .bias(bias_flat), .mult(mult_reg), .shift(shift_reg),
         .relu_en(relu_reg), .raw(raw_reg),
         .out_valid(pp_v), .out_data(pp_d)
@@ -142,6 +161,11 @@ module npu_top #(
         else if (start) optr <= 8'd0;
         else if (out_take) optr <= optr + 8'd1;
     end
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) aptr <= 8'd0;
+        else if (start) aptr <= 8'd0;
+        else if (arr_y_v) aptr <= aptr + 8'd1;
+    end
 
     // ------------------------------------------------------------------
     // host access
@@ -153,6 +177,7 @@ module npu_top #(
             mult_reg  <= 16'd0;
             relu_reg  <= 1'b0;
             raw_reg   <= 1'b0;
+            acc_reg   <= 1'b0;
             shift_reg <= 6'd0;
             for (k = 0; k < N; k = k + 1) breg[k] <= 32'd0;
         end else if (h_we) begin
@@ -163,6 +188,7 @@ module npu_top #(
                             3'd2: m_reg    <= h_wdata[7:0];
                             3'd3: mult_reg <= h_wdata[15:0];
                             3'd4: begin
+                                acc_reg   <= h_wdata[8];
                                 relu_reg  <= h_wdata[7];
                                 raw_reg   <= h_wdata[6];
                                 shift_reg <= h_wdata[5:0];
@@ -201,7 +227,7 @@ module npu_top #(
                             3'd1: h_rdata <= {30'd0, (state == S_DONE) | done_flag, busy};
                             3'd2: h_rdata <= {24'd0, m_reg};
                             3'd3: h_rdata <= {16'd0, mult_reg};
-                            3'd4: h_rdata <= {24'd0, relu_reg, raw_reg, shift_reg};
+                            3'd4: h_rdata <= {23'd0, acc_reg, relu_reg, raw_reg, shift_reg};
                             3'd5: h_rdata <= cycles;
                             default: ;
                         endcase
