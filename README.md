@@ -30,6 +30,7 @@ same feature level comes from the 2:4 structure. Results: [Results](#results).
    `scripts/sec_check.py <config> <run>`, then `python3 scripts/collect_verification.py`
 6. Power, IR drop, EM: `scripts/power_all.sh` (OpenLane nix-shell), then `python3 scripts/summarize.py`
 7. AI inference on the NPU: `make infer` (digits), `python3 model/infer_chip.py --dataset mnist`;
+   MNIST dense vs 2:4 on both arrays: `python3 model/mnist_hw_compare.py`, then `scripts/power.sh`;
    gate-level chip energy: `scripts/chip_power.sh openlane/runs/chip_e build/chip_infer`
 8. Paper: `make paper` (figures, tables and numbers from `results/`, then `paper/main.pdf`)
 
@@ -75,6 +76,18 @@ End-to-end inference on the NPU (RTL, bit-exact with the integer reference):
 | cycles per image | 104 | 4,300 |
 | images/s at 40 MHz | 384,172 | 9,302 |
 | effective GOPS | 1.82 | 1.89 |
+
+MNIST, each model on its own array (seed 0, same test images; `model/mnist_hw_compare.py`, then
+`scripts/power.sh` on the final layouts with `results/mnist/hw_compare/{sparse,dense}`; outputs
+bit-exact at gate level; array-only energy = power x 4,300 cycles x 25 ns,
+`results/mnist/hw_compare/power.json`):
+
+| Array / model | Accuracy (10k) | Power (mW) | Energy per image (uJ) |
+|---|---|---|---|
+| dense, baseline / dense INT8 | 97.66% | 12.90 | 1.387 |
+| sparse, baseline / 2:4 INT8 | 97.99% | 8.50 | 0.914 (-34.1%) |
+| dense, zero-skip CG / dense INT8 | 97.66% | 7.43 | 0.799 |
+| sparse, zero-skip CG / 2:4 INT8 | 97.99% | 5.24 | 0.563 (-29.5%) |
 
 Gate-level energy on the final chip netlist (`results/inference/chip_power.json`): 22.3 mW average
 compute power, 84 nJ per digits image; all 128 values read back over the SPI pins match.

@@ -1,0 +1,37 @@
+{
+  "cycles_per_image": 4299.992,
+  "clock_ns": 25,
+  "note": "array-only gate-level power (typical corner, SPEF) on one representative MNIST layer-1 tile; energy per image = power x cycles per image x 25 ns (both arrays need the same cycles)",
+  "variants": {
+    "sparse_base": {
+      "power_w": 0.0085,
+      "energy_per_image_j": 9.137483000000001e-07,
+      "gate_level_check": "PASS"
+    },
+    "sparse_zscg": {
+      "power_w": 0.00524,
+      "energy_per_image_j": 5.63298952e-07,
+      "gate_level_check": "PASS"
+    },
+    "dense_base": {
+      "power_w": 0.0129,
+      "energy_per_image_j": 1.3867474199999999e-06,
+      "gate_level_check": "PASS"
+    },
+    "dense_zscg": {
+      "power_w": 0.00743,
+      "energy_per_image_j": 7.987235139999999e-07,
+      "gate_level_check": "PASS"
+    }
+  },
+  "sparse_vs_dense_energy": {
+    "baseline": -0.3410852713178293,
+    "zscg": -0.2947510094212651
+  },
+  "accuracy": {
+    "dense_int8_acc_10k": 0.9766,
+    "sparse_int8_acc_10k": 0.9799,
+    "dense_int8_acc_1k": 0.977,
+    "sparse_int8_acc_1k": 0.981
+  }
+}

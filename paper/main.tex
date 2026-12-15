@@ -363,6 +363,35 @@ weights and inputs through a 56-clock SPI frame per 32-bit word, which limits MN
 \MnSpiIps~images/s, so a production design would keep weights and activations on chip and use a
 wider host interface.
 
+\subsection{MNIST on the sparse and the dense array}
+For a like-for-like comparison, each array runs its own MNIST model (seed 0): the 2:4 model on
+the sparse array and the unpruned dense INT8 model on the dense array, on the same test images.
+Both arrays take 16 inputs per pass and therefore the same \MnCycImg\ cycles per image, so the
+energy per image follows from the array power on the MNIST workload. Power is measured on the
+final routed netlists with a representative first-layer tile (64 test images; \HcTileZero\%
+zero inputs against \HcTestZero\% over the test set), whose outputs the gate-level simulation
+reproduces bit-exactly on all four layouts (Table~\ref{tab:mnisthw}). The first layer accounts
+for 98.5\% of the NPU runs. At the same throughput, the 2:4 design is both more accurate
+(\HcAccSp\% vs.\ \HcAccDn\% on all 10\,000 images) and needs \HcRedBase\% less array
+energy per image than dense without zero-skip and \HcRedZs\% less with it.
+
+\begin{table}[t]
+\centering
+\caption{MNIST: each model on its array (array only, routed netlists, typical corner)}
+\label{tab:mnisthw}
+\begin{tabular}{lrrr}
+\hline
+Array / model & Accuracy & Power & Energy/image \\
+ & (10k) & (mW) & ($\mu$J) \\
+\hline
+Dense, baseline & \HcAccDn\% & \HcPwDnBase & \HcEDnBase \\
+2:4 sparse, baseline & \HcAccSp\% & \HcPwSpBase & \HcESpBase \\
+Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
+2:4 sparse, ZS+CG & \HcAccSp\% & \HcPwSpZs & \HcESpZs \\
+\hline
+\end{tabular}
+\end{table}
+
 \section{Discussion and Limitations}
 2:4 sparsity reduces area much more than power in this design, because a 4$\times$4 array
 is small enough that clocking and registers are a large share of the power; larger arrays and

@@ -187,6 +187,25 @@ if os.path.exists(cp_f):
     if os.path.exists(infm):
         m("MnEImgUj", f"{1e6 * e_run * im['npu_runs'] / im['images']:.2f}")
 
+hc_f = os.path.join(ROOT, "results", "mnist", "hw_compare", "power.json")
+if os.path.exists(hc_f):
+    hc = json.load(open(hc_f))
+    hv = hc["variants"]
+    for l, tag in (("sparse_base", "SpBase"), ("sparse_zscg", "SpZs"),
+                   ("dense_base", "DnBase"), ("dense_zscg", "DnZs")):
+        m(f"HcPw{tag}", f"{1e3 * hv[l]['power_w']:.2f}")
+        m(f"HcE{tag}", f"{1e6 * hv[l]['energy_per_image_j']:.3f}")
+    m("HcRedBase", f"{-100 * hc['sparse_vs_dense_energy']['baseline']:.1f}")
+    m("HcRedZs", f"{-100 * hc['sparse_vs_dense_energy']['zscg']:.1f}")
+    ha = hc["accuracy"]
+    m("HcAccDn", f"{100 * ha['dense_int8_acc_10k']:.2f}")
+    m("HcAccSp", f"{100 * ha['sparse_int8_acc_10k']:.2f}")
+    m("HcAccDnK", f"{100 * ha['dense_int8_acc_1k']:.1f}")
+    m("HcAccSpK", f"{100 * ha['sparse_int8_acc_1k']:.1f}")
+    cj = json.load(open(os.path.join(ROOT, "results", "mnist", "hw_compare", "compare.json")))
+    m("HcTileZero", f"{100 * cj['tile_input_zero_frac']:.1f}")
+    m("HcTestZero", f"{100 * cj['test_input_zero_frac']:.1f}")
+
 ver_f = os.path.join(ROOT, "results", "signoff", "verification.json")
 if os.path.exists(ver_f):
     ver = json.load(open(ver_f))

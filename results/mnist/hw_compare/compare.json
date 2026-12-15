@@ -1,0 +1,17 @@
+{
+  "dense_int8_acc_10k": 0.9766,
+  "sparse_int8_acc_10k": 0.9799,
+  "dense_int8_acc_1k": 0.977,
+  "sparse_int8_acc_1k": 0.981,
+  "recorded_seed0_int8_dense": 0.9766,
+  "recorded_seed0_int8_24_finetuned": 0.9799,
+  "tile_k": 656,
+  "tile_n": 0,
+  "tile_images": 64,
+  "tile_input_zero_frac": 0.7998046875,
+  "test_input_zero_frac": 0.80773125,
+  "sparse_tile_weight_nonzero_frac": 0.359375,
+  "dense_tile_weight_nonzero_frac": 0.859375,
+  "sparse_tile_nonzero_products_per_slot": 0.14990234375,
+  "dense_tile_nonzero_products_per_slot": 0.2001953125
+}
