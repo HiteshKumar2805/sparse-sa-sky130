@@ -282,3 +282,6 @@ the unrecorded reset/weight-load time and under-reports power by ~25%.
 workloads and then `scripts/summarize.py`. Workloads: random 2:4 vectors in `build/power/vec_rand`
 (`python3 model/gen_vectors.py --R 4 --N 4 --M 64 --seed 1 --out build/power/vec_rand`, ~48% zero
 products) and the real MLP tile in `results/accuracy/real_vectors` (~36% zero products).
+
+## License
+MIT, see `LICENSE`.
