@@ -230,9 +230,9 @@ implementation checks are: OpenSTA~\cite{opensta} timing at nine corners (ss/tt/
 min/nom/max RC, 0.25~ns uncertainty), DRC with Magic~\cite{magic} and KLayout~\cite{klayout},
 LVS, antenna checks and static IR drop. They are not foundry-qualified signoff: the open rule
 decks are not foundry-certified, and STA electrical-rule warnings remain. Slew warnings (at most
-0.30~ns over the 0.75~ns limit on the arrays, 0.64~ns on the chip) are almost all on data and
+0.30~ns over the 0.75~ns limit on the arrays, 0.65~ns on the chip) are almost all on data and
 control nets (0, 3 and 3 clock pins for the sparse array, dense array and chip), and none of them
-lies on the chip's worst setup path except the clock-root input; 72--87\% of the fanout warnings
+lies on the chip's worst setup path except the clock-root input; 72--88\% of the fanout warnings
 are on clock-tree buffers. Their delay is in the reported slack, but the nets exceed library limits and would need
 repair before tapeout. The routed netlists pass the testbenches with
 slow-corner SDF delays; \SdfStatement\ Equivalence checking with EQY~\cite{yosyshq_eqy}: \SecStatement
@@ -324,7 +324,7 @@ Sp: 2:4 sparse, Dn: dense, CG: clock gating, ZS: zero-skip).}
 \subsection{Physical verification and crosstalk}\label{sec:signoff}
 \begin{table}[t]
 \centering
-\caption{Open-source physical-verification summary (DRC/LVS/antenna errors; slew, capacitance and fanout STA warnings over nine corners; worst static IR drop over VPWR and VGND at tt, 1.8~V: Act.\ from real-workload activity, Vl.\ OpenLane vectorless; the two are not comparable)}
+\caption{Open-source physical-verification summary (DRC/LVS/antenna errors; pins with slew, capacitance or fanout STA warnings in any of nine corners; worst static IR drop over VPWR and VGND at tt, 1.8~V: Act.\ from real-workload activity, Vl.\ OpenLane vectorless; the two are not comparable)}
 \label{tab:signoff}
 \fittable{\input{tables/signoff.tex}}
 \end{table}

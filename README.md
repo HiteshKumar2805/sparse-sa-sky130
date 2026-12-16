@@ -72,7 +72,7 @@ the paper reports every run re-analyzed with the 5% derate (`<run>/si_sta.json`)
 | zero-skip clock gating | -34.8% | -13.1% | -10.5% |
 
 Worst static IR drop from real-workload activity (PDNSim, tt, 1.8 V) is below 1 mV on every array; OpenLane's vectorless estimate (default activity) is 1.8-25.3 mV (worst: dense baseline, 1.4%) and 0.30 mV on the chip. Remaining max-slew warnings (3-40 per array,
-170 on the chip; at most 0.30 ns over the limit on the arrays and 0.64 ns on the chip, slow corner
+170 on the chip; at most 0.30 ns over the limit on the arrays and 0.65 ns on the chip, slow corner
 except one chip net at tt) are included in the slack; the `clk` input net, which a pad would drive,
 is up to 0.65 ns over.
 
