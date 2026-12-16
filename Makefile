@@ -117,12 +117,12 @@ sim-chip: model
 	  rtl/spi_slave.v rtl/chip_top.v tb/tb_chip_top.v
 	cd $(BUILD) && vvp sim_chip.vvp
 
-# whole chip at gate level: final netlist of the 'chip' OpenLane run (scripts/ol_run.sh chip ...),
+# whole chip at gate level: final netlist of the 'chip_e' OpenLane run (signed-off chip),
 # SPI-pin test; the netlist's buffers are 16 beats, so M=16. Takes ~5 min.
 PDKV ?= $(shell find $${PDK_ROOT:-$$HOME/.volare} -path '*sky130A/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v' 2>/dev/null | head -1)
 sim-chip-gl: model
 	iverilog -g2012 -DGL -DFUNCTIONAL -DUNIT_DELAY='#0' -s tb_chip_top -P tb_chip_top.M=16 \
-	  -o $(BUILD)/gl_chip.vvp $(dir $(PDKV))primitives.v $(PDKV) openlane/runs/chip/final/nl/chip_top.nl.v tb/tb_chip_top.v
+	  -o $(BUILD)/gl_chip.vvp $(dir $(PDKV))primitives.v $(PDKV) openlane/runs/chip_e/final/nl/chip_top.nl.v tb/tb_chip_top.v
 	cd $(BUILD) && vvp -n gl_chip.vvp
 
 clean:
