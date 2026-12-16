@@ -418,12 +418,12 @@ for ax, sparse in zip(axs, (True, False)):
     for x in xs:
         arrow(ax, x + w / 2, 2.6, x + w / 2, 1.75)
     box(ax, 2.0, 0.85, 6.6, 0.9, "Adder tree + $psum_{in}$ (32-bit)", fc="#fbe0e0", fs=6.5)
-    box(ax, 4.3, -1.2, 2.0, 0.8, "psum register", fc="#fbe0e0", fs=6.5)
+    box(ax, 3.9, -1.2, 2.8, 0.8, "psum register", fc="#fbe0e0", fs=6.5)
     arrow(ax, 5.3, 0.85, 5.3, -0.4)
     arrow(ax, 9.9, 1.3, 8.6, 1.3)
     ax.text(9.95, 1.65, "$psum_{in}$\n(north)", fontsize=6, ha="right")
-    arrow(ax, 6.3, -0.8, 7.6, -0.8)
-    ax.text(7.7, -0.8, "$psum_{out}$ (south)", fontsize=6, va="center")
+    arrow(ax, 6.7, -0.8, 7.7, -0.8)
+    ax.text(7.8, -0.8, "$psum_{out}$ (south)", fontsize=6, va="center")
 fig.savefig(os.path.join(FIG, "pe.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: implementation flow (OpenLane 2 steps + verification and power around it)
