@@ -424,15 +424,15 @@ L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "results.tex"), "w").write("\n".join(L) + "\n")
 
 L = [r"\begin{tabular}{lrrrrrrrr}", r"\hline",
-     r"Design & DRC & LVS & Ant. & Slew & Cap & Fanout & \multicolumn{2}{c}{IR drop (mV)} \\",
-     r" & & & & & & & act. & vl. \\", r"\hline"]
+     r" & & & & \multicolumn{3}{c}{STA warnings} & \multicolumn{2}{c}{IR drop (mV)} \\",
+     r"Design & DRC & LVS & Ant. & Slew & Cap & Fanout & Act. & Vl. \\", r"\hline"]
 for lbl, name in order + [("chip", "Full chip")]:
     r = by.get(lbl)
     if r:
         p = r.get("power", {}).get("real") or {}
         ir = f"{1e3 * p['ir_drop_worst_v']:.2f}" if "ir_drop_worst_v" in p else "--"
         _mf = os.path.join(ROOT, "openlane", "runs", lbl + SFX, "final", "metrics.json")
-        vl = f"{1e3 * json.load(open(_mf))['design_powergrid__drop__worst']:.2f}" if os.path.exists(_mf) else "--"
+        vl = f"{1e3 * json.load(open(_mf))['design_powergrid__drop__worst']:.1f}" if os.path.exists(_mf) else "--"
         L.append(f"{name} & {r['drc']} & {r['lvs']} & {r['antenna']} & {r['slew']} & {r['cap']} & {r.get('fanout', '--')} & {ir} & {vl} \\\\")
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "signoff.tex"), "w").write("\n".join(L) + "\n")

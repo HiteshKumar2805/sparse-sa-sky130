@@ -80,9 +80,15 @@ Glitch-aware power (`scripts/power_sdf.sh`: SDF-annotated typical-corner simulat
 delays, no interconnect delays; `results/power_sdf/summary.json`), real workload, base pair:
 sparse 11.1 -> 15.4 mW, dense 13.9 -> 20.2 mW; the 2:4 saving grows from 20.1% to 23.8%.
 
-Accuracy cost of 2:4 (INT8, after fine-tuning): digits MLP 97.49% vs 97.64% dense (10 seeds),
-MNIST 784-128-10 MLP 97.90% vs 97.76% dense (5 seeds). With an equal epoch budget (dense also gets
-the fine-tuning epochs): digits 97.67% dense, MNIST 98.05% dense (`results/*/equal_budget.md`).
+Accuracy cost of 2:4 (INT8, mean over seeds; the paper's comparison is the equal epoch budget, where
+dense also gets the fine-tuning epochs): digits 97.49% vs 97.67% dense (10 seeds), MNIST 97.90% vs
+98.05% dense (5 seeds); paired gaps and t-tests in `results/*/equal_budget.md`. Dense trained for the
+base epochs only: 97.64% (digits), 97.76% (MNIST).
+
+The MNIST accuracies below differ by scope only: 97.90% is the 5-seed mean on the 10,000 test images,
+97.99% the seed-0 model on all 10,000, and 98.10% the same seed-0 model on the first 1,000 images run on
+the NPU (software gives the same 98.10% on those images). Digits: 97.33% is the seed-0 model on its
+450-image test split.
 
 End-to-end inference on the NPU (RTL, bit-exact with the integer reference):
 
@@ -91,7 +97,8 @@ End-to-end inference on the NPU (RTL, bit-exact with the integer reference):
 | test images | 450 | 1,000 |
 | accuracy on the NPU | 97.33% | 98.10% |
 | cycles per image | 104 | 4,300 |
-| images/s at 40 MHz | 384,172 | 9,302 |
+| images/s at 40 MHz (compute only) | 384,172 | 9,302 |
+| images/s over SPI (transfer only) | 233 | 6.6 |
 | effective GOPS | 1.82 | 1.89 |
 
 MNIST, each model on its own array (seed 0, same test images; `model/mnist_hw_compare.py`, then
@@ -259,6 +266,20 @@ the slow corner, and runs an MLP slice over SPI bit-exactly (`scripts/chip_power
 directories are not in git): OpenLane metrics, worst setup/hold paths, every slew/cap/fanout
 warning per corner, Magic/KLayout DRC and Netgen LVS results, OCV/crosstalk re-checks, gate-level
 power reports (zero-delay and SDF), SDF simulation results, and the EQY / bounded-check logs.
+Per run it also writes `flow_config.json` (source config file, resolved flow settings, and the derate
+the STA log shows was applied) and `irdrop_vectorless.rpt` (OpenLane's vectorless IR drop; the
+activity-based IR drop is at the end of each `power/*_real.rpt`).
+
+Two flow configurations were used; `results/reports/configurations.md` lists them per run:
+
+| Configuration | Runs (config file) | Derate in flow | Post-GRT repair | Setup / hold margin (ns) |
+|---|---|---|---|---|
+| earlier | sparse_base_e (`config_zs0.json`), sparse_cg_e (`config_cg.json`), dense_base_e (`config_dense_base.json`) | none (integer 5 evaluates to 0) | yes | 0.05, 0.025 / 0.1, 0.05 (defaults) |
+| final | sparse_zscg_e (`config.json`), dense_zscg_e (`config_dense.json`), chip_e (`config_chip.json`) | 5% (written 5.0) | no | 1.5, 1.5 / 0.2, 0.15 |
+
+Rebuild a run in the OpenLane 2.3.10 nix-shell: `openlane --run-tag <label>_p openlane/<config file>`,
+then `scripts/antenna_eco.sh <label>_p openlane/<config file> <label>_e` and the re-checks (Build order above). Sparse and dense are compared only within one
+configuration; all timing in the paper is re-analyzed with the 5% derate (`scripts/si_sta.sh`).
 Per-seed accuracy: `results/{accuracy,mnist}/equal_budget.json`.
 
 ## Known limits

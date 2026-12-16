@@ -173,7 +173,7 @@ groups and zero flags move east and 32-bit partial sums move south to the output
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.72\textwidth]{figs/pe.pdf}
+\includegraphics[width=0.66\textwidth]{figs/pe.pdf}
 \caption{Processing elements. (a) The 2:4 sparse PE keeps two INT8 weights and their 2-bit
 positions and uses two multipliers. (b) The dense PE keeps four weights and four multipliers.
 With zero-skip clock gating, activation registers are byte-gated and weight and partial-sum
@@ -220,7 +220,7 @@ still violated antenna rules after routing, we added a post-route ECO that inser
 re-routes only the changed nets; it changes worst setup slack by at most 0.016~ns.
 
 Two flow configurations are used. The earlier one (sparse baseline, sparse CG, dense baseline)
-repairs again after global routing with 0.05~ns slack margins, and its integer default derate 5
+repairs again after global routing with the default 0.025--0.1~ns slack margins, and its integer default derate 5
 evaluates to no derate in OpenLane~2.3.10 (Tcl integer division). The final one (both ZS+CG
 arrays and the chip) writes 5.0, a 5\% OCV derate, uses 1.5~ns setup and 0.15--0.2~ns hold
 margins and skips repair after global routing (which had inserted a 7.7~ns buffer chain). Sparse
@@ -240,13 +240,17 @@ slow-corner SDF delays; \SdfStatement\ Equivalence checking with EQY~\cite{yosys
 \emph{Power} comes from OpenSTA at the typical corner with extracted parasitics and the
 switching activity of a gate-level simulation: (i)~random 2:4 data (47.7\% zero bytes) and
 (ii)~the first layer of the trained digits MLP on 64 test images (49.3\% zero bytes),
-64 vectors streamed over a 72-cycle window. The simulation is zero-delay. Energy per MAC is window energy over 4\,096
-dense-equivalent MACs. All power figures are estimates from simulated activity, not measurements.
+64 vectors streamed over a 72-cycle window. The simulation is zero-delay and covers the array
+only (no I/O or SPI). OpenSTA groups power into clock (clock-tree buffers and clock gates),
+sequential (flip-flops, including their clock pins) and combinational (all other logic,
+including multipliers, adders and multiplexers). Energy per MAC is $P \times 72 \times 25$~ns over
+4\,096 dense-equivalent MACs, TOPS/W is $2 \times 4\,096$ over it; both arrays run the same
+useful (nonzero-weight) MACs, so ratios hold per useful MAC. Power is estimated, not measured.
 
 \section{Results}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.62\textwidth]{figs/layout.pdf}
+\includegraphics[width=0.58\textwidth]{figs/layout.pdf}
 \caption{Routed layouts at the same scale; dimensions are die (not core) sizes (met4/met5 carry the
 power grid). Die area follows from the logic area and the common 35\% core utilization target:
 the 2:4 die is \DieRed\% smaller (\DieSp\ vs.\ \DieDn~mm$^2$), while the logic-cell area
@@ -296,7 +300,9 @@ multipliers per PE all hold their inputs on zero activations; clock gating alone
 the two configurations, so they include flow effects. In the routed zero-skip sparse netlist, 1\,540 of 1\,547 flip-flops are
 clocked through the 128 clock gates (the other 7 carry the valid pipeline), and adding zero-skip
 to clock gating lowers combinational power from 4.99 to 3.60~mW (Fig.~\ref{fig:power}), consistent
-with fewer multiplier transitions. In zero-delay RTL simulation of the same window, zero-skip cuts multiplier operand changes to zero
+with fewer multiplier transitions. Zero-delay RTL simulation of the same window counts, summed over all multipliers, the value
+changes and bit transitions of each multiplier's selected activation operand and of its product
+(x/z excluded). Zero-skip cuts operand changes to zero
 from 391 to 25 (sparse, 32 multipliers) and 596 to 37 (dense, 64), all left at PE$_{0,0}$, and
 operand and product bit transitions by 28\% and 34\%: switching is reduced, not eliminated. The best array needs \EpmSpZsReal~pJ per dense-equivalent MAC
 (\TopsSpZsReal~TOPS/W), a peak figure for continuous streaming.
@@ -318,7 +324,7 @@ Sp: 2:4 sparse, Dn: dense, CG: clock gating, ZS: zero-skip).}
 \subsection{Physical verification and crosstalk}\label{sec:signoff}
 \begin{table}[t]
 \centering
-\caption{Open-source physical-verification summary (DRC/LVS/antenna errors; slew, capacitance and fanout STA warnings over nine corners; static IR drop from real-workload activity and vectorless)}
+\caption{Open-source physical-verification summary (DRC/LVS/antenna errors; slew, capacitance and fanout STA warnings over nine corners; worst static IR drop over VPWR and VGND at tt, 1.8~V: Act.\ from real-workload activity, Vl.\ OpenLane vectorless; the two are not comparable)}
 \label{tab:signoff}
 \fittable{\input{tables/signoff.tex}}
 \end{table}
@@ -333,8 +339,7 @@ first-order crosstalk estimate on the same extracted parasitics: coupling capaci
 twice for setup and once or not at all for hold, with the derate on top. It is not a strict
 bound, since the effective switch factor can exceed 2~\cite{kahng2000switch}, and it is not
 aggressor-alignment crosstalk analysis. All arrays keep positive slack under it, the thinnest
-being 3~ps of hold on the sparse baseline. The chip, which meets \ClkMHz~MHz under OCV (setup
-\SetupChip~ns), has $\SiChipSetup$~ns setup slack under the combined estimate, i.e.\
+being 3~ps of hold on the sparse baseline. The chip has $\SiChipSetup$~ns setup slack under the combined estimate, i.e.\
 $f_{\max}\approx$~\SiChipFmax~MHz; its critical path is the requantization multiplier, not the
 array. 40~MHz closure is therefore not claimed under this crosstalk estimate.
 
@@ -361,8 +366,7 @@ training the same dense network for the same extra epochs, so each seed gives a 
 same split, initialization and shuffle order. The paired INT8 gap (mean $\pm$ standard deviation
 of the per-seed differences, two-sided paired $t$-test) is \EqMnPair~$\pm$~\EqMnPairSd\ points on
 MNIST ($t=\EqMnT$, \EqMnSeeds\ seeds), small but consistent, and \EqDgPair~$\pm$~\EqDgPairSd\ on
-digits ($t=\EqDgT$, \EqDgSeeds\ seeds), within seed variation. Per-seed results, the implementation reports and all
-scripts are in the repository. 
+digits ($t=\EqDgT$, \EqDgSeeds\ seeds), within seed variation.
 
 \begin{table}[t]
 \centering
@@ -446,13 +450,11 @@ Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
 \end{table}
 
 \subsection{Comparison with prior work}
-STA-DBB reports up to 3.14$\times$ area and 1.97$\times$ power efficiency over a scalar
-systolic array, 2.08$\times$ and 1.36$\times$ of it from its dense tensor PE~\cite{liu2020sta},
-so block sparsity adds roughly 1.5$\times$ and 1.45$\times$ (indicative). The 2:4 PE here gives \GainArea$\times$ area and
-\GainPw$\times$ power (\GainPwSdf$\times$ with glitch power): a comparable area gain from a
-simpler PE and a smaller power gain, consistent with the large clock and register share of a
-4$\times$4 array. S2TA~\cite{liu2022s2ta} also exploits activation sparsity for speedup, which
-this array does not.
+In STA-DBB~\cite{liu2020sta}, block sparsity adds roughly 1.5$\times$ area and 1.45$\times$
+power efficiency beyond its dense tensor PE (indicative). The 2:4 PE here gives \GainArea$\times$
+and \GainPw$\times$ (\GainPwSdf$\times$ with glitch power): a comparable area gain and a smaller
+power gain, as clock and registers dominate a 4$\times$4 array. S2TA~\cite{liu2022s2ta} also uses
+activation sparsity for speedup; this array does not.
 
 \section{Discussion and Limitations}
 Limitations: no silicon was fabricated; power is estimated at the typical corner, mostly
@@ -469,7 +471,7 @@ uses \AreaRedBase\% less logic area and \PwRedBaseReal\% less estimated power (\
 glitch power); with zero-skip clock gating on both arrays the savings are \AreaRedZs\% and
 \PwRedZsReal\%, and synthesis keeps the area saving at \ScalRedSixteen--\ScalRedFour\% up to
 16$\times$16. With equal training, the 2:4 INT8 MNIST network loses \EqMnGap~points of
-accuracy. All sources are available at \RepoURL.
+accuracy. Sources, data and reports: \RepoURL.
 
 %\IEEEtriggeratref{16}
 \begin{thebibliography}{99}

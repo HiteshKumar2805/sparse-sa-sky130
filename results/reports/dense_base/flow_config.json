@@ -1,0 +1,31 @@
+{
+  "config_file": "openlane/config_dense_base.json",
+  "run_tag": "dense_base_e",
+  "configuration": "earlier",
+  "derate_written_in_config": "default (integer 5)",
+  "derate_in_sta_log_percent": [
+    "5"
+  ],
+  "derate_effective_in_flow": "none",
+  "resolved": {
+    "VERILOG_DEFINES": [
+      "SA_ZERO_SKIP=0",
+      "SA_CLOCK_GATE=0"
+    ],
+    "TIME_DERATING_CONSTRAINT": 5,
+    "RUN_POST_GRT_DESIGN_REPAIR": true,
+    "PL_RESIZER_SETUP_SLACK_MARGIN": 0.05,
+    "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.025,
+    "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+    "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
+    "RSZ_CORNERS": [
+      "nom_tt_025C_1v80",
+      "max_ss_100C_1v60",
+      "min_ff_n40C_1v95"
+    ],
+    "CLOCK_PERIOD": 25,
+    "FP_CORE_UTIL": 35,
+    "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
+    "PDK": "sky130A"
+  }
+}
