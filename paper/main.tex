@@ -2,7 +2,7 @@
 % Every result in the text comes from numbers.tex / tables/*.tex, which
 % scripts/paper_assets.py generates from results/ -- regenerate, do not edit by hand.
 \IfFileExists{IEEEtran.cls}{%
-  \documentclass[conference]{IEEEtran}\def\usingieee{1}%
+  \documentclass[conference,a4paper]{IEEEtran}\def\usingieee{1}%
 }{%
   \documentclass[10pt,twocolumn]{article}%
   \setlength{\textwidth}{7in}\setlength{\oddsidemargin}{-0.25in}\setlength{\evensidemargin}{-0.25in}%
@@ -36,18 +36,20 @@
 \newsavebox{\tblbox}
 \newcommand{\fittable}[1]{{\footnotesize\setlength{\tabcolsep}{3.5pt}\sbox{\tblbox}{#1}%
   \ifdim\wd\tblbox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\tblbox}}\else\usebox{\tblbox}\fi}}
+\ifdefined\usingieee\IEEEoverridecommandlockouts\def\IEEEkeywordsname{Keywords}\fi
+\newcommand{\CopyrightLine}{XXX-X-XXXX-XXXX-X/XX/\$XX.00~\copyright 20XX IEEE}
 \begin{document}
 
 \title{RTL-to-GDS Comparison of Dense and 2:4 Structured-Sparse
-4$\times$4 INT8 Weight-Stationary Systolic Arrays}
+4-by-4 INT8 Weight-Stationary Systolic Arrays}
 
 \ifdefined\usingieee
 % authors in a 2x2 grid: two equal-width centred columns, so both rows line up
 \author{\begin{tabular}{@{}>{\centering\arraybackslash}p{0.45\textwidth}>{\centering\arraybackslash}p{0.45\textwidth}@{}}
-\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont C. Ramesh Kumar}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ drcramesh@panimalar.ac.in\end{tabular} &
-\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Hitesh Kumar S}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ hiteshkumars2805@gmail.com\end{tabular} \tabularnewline\noalign{\vspace{12pt}}
-\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Gokulakrishnan D}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ d.gokulakrishnan14@gmail.com\end{tabular} &
-\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Kameshwaran S}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ kameshselvam06@gmail.com\end{tabular}
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont C. Ramesh Kumar}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, India\\ drcramesh@panimalar.ac.in\end{tabular} &
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Hitesh Kumar S}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, India\\ hiteshkumars2805@gmail.com\end{tabular} \tabularnewline\noalign{\vspace{12pt}}
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Gokulakrishnan D}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, India\\ d.gokulakrishnan14@gmail.com\end{tabular} &
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Kameshwaran S}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, India\\ kameshselvam06@gmail.com\end{tabular}
 \end{tabular}}
 \else
 \author{C. Ramesh Kumar, Hitesh Kumar S, Gokulakrishnan D, Kameshwaran S\\Dept. of Electronics and Communication Engg., Panimalar Engineering College, Chennai, India}
@@ -55,19 +57,24 @@
 \fi
 
 \maketitle
+\ifdefined\usingieee
+% copyright line as in the IEEE template: replace with the line your conference gives you
+\IEEEpubid{\makebox[\columnwidth]{\CopyrightLine\hfill}\hspace{\columnsep}\makebox[\columnwidth]{ }}
+\IEEEpubidadjcol
+\fi
 
 \begin{abstract}
 Structured 2:4 sparsity keeps at most two non-zero weights in every group of four, halving the
 multiply work while keeping a regular data layout. This paper quantifies what 2:4 support costs
-and saves in a physical implementation. A 4$\times$4 INT8 weight-stationary systolic array whose
+and saves in a physical implementation. A 4-by-4 INT8 weight-stationary systolic array whose
 processing elements use two multipliers and 4:1 operand selectors is compared with a dense
 baseline of equal dataflow, interface, latency and throughput on 2:4 workloads. Both are taken
 from RTL to routed GDS in SKY130 with the open-source OpenLane~2 flow at \ClkMHz~MHz and checked
 with nine-corner static timing, DRC, LVS, antenna and IR-drop analysis and timing-annotated
-gate-level simulation. With identical flow settings, the 2:4 array uses \AreaRedBase\% less
-logic area and \PwRedBaseReal\% less power on a real network workload (\PsdfRedBase\% with
-glitch-aware activity); synthesis up to 16$\times$16 keeps the area saving at
-\ScalRedSixteen--\ScalRedFour\%. With fine-tuning, the 2:4 INT8 MNIST network is
+gate-level simulation. With identical flow settings, the 2:4 array uses \AreaRedBase{} percent less
+logic area and \PwRedBaseReal{} percent less power on a real network workload (\PsdfRedBase{} percent with
+glitch-aware activity); synthesis up to 16-by-16 keeps the area saving at
+\ScalRedSixteen{} to \ScalRedFour{} percent. With fine-tuning, the 2:4 INT8 MNIST network is
 \EqMnGap~points less accurate than a dense network trained with the same epoch budget. On a
 full-chip layout, complete 2:4 networks reproduce the integer reference bit-exactly in
 gate-level simulation. No silicon was fabricated.
@@ -439,7 +446,7 @@ accuracy. All sources are available at \RepoURL.
   networks from scratch,'' in \emph{Proc. ICLR}, 2021.
 
 \bibitem{mishra2021} A.~Mishra \emph{et al.}, ``Accelerating sparse deep neural networks,''
-  arXiv:\allowbreak 2104.08378, 2021.
+  2021, arXiv:\allowbreak 2104.08378. [Online]. Available: \url{https://arxiv.org/abs/2104.08378}
 
 \bibitem{zhang2016cambriconx} S.~Zhang \emph{et al.}, ``Cambricon-X: An accelerator for sparse
   neural networks,'' in \emph{Proc. MICRO}, 2016.
@@ -481,24 +488,24 @@ Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
   learnings from the OpenROAD project,'' in \emph{Proc. DAC}, 2019.
 
 \bibitem{sky130} SkyWater Technology and Google, ``SkyWater SKY130 open-source PDK,''
-  \url{https://github.com/google/skywater-pdk}.
+  GitHub repository. [Online]. Available: \url{https://github.com/google/skywater-pdk}
 
 \bibitem{opensta} Parallax Software, ``OpenSTA static timing analyzer,''
-  \url{https://github.com/parallaxsw/OpenSTA}.
+  GitHub repository. [Online]. Available: \url{https://github.com/parallaxsw/OpenSTA}
 
-\bibitem{magic} J.~K. Ousterhout \emph{et al.}, ``Magic: A VLSI layout system,'' in
+\bibitem{magic} J.~K. Ousterhout, G.~T. Hamachi, R.~N. Mayo, W.~S. Scott, and G.~S. Taylor, ``Magic: A VLSI layout system,'' in
   \emph{Proc. DAC}, 1984.
 
-\bibitem{klayout} M.~K\"offerlein, ``KLayout,'' \url{https://www.klayout.de}.
+\bibitem{klayout} M.~K\"offerlein, ``KLayout.'' [Online]. Available: \url{https://www.klayout.de}
 
 \bibitem{yosyshq_eqy} YosysHQ, ``EQY and SymbiYosys: equivalence and formal checking front-ends
-  for Yosys,'' \url{https://github.com/YosysHQ/eqy}, \url{https://github.com/YosysHQ/sby}.
+  for Yosys,'' GitHub repositories. [Online]. Available: \url{https://github.com/YosysHQ/eqy}, \url{https://github.com/YosysHQ/sby}
 
 \bibitem{kahng2000switch} A.~B. Kahng, S.~Muddu, and E.~Sarto, ``On switch factor based analysis
   of coupled RC interconnects,'' in \emph{Proc. DAC}, 2000.
 
 \bibitem{alpaydin1998digits} E.~Alpaydin and C.~Kaynak, ``Optical recognition of handwritten
-  digits,'' UCI Machine Learning Repository, 1998.
+  digits,'' UCI Machine Learning Repository, 1998. [Online]. Available: \url{https://archive.ics.uci.edu/dataset/80}
 
 \bibitem{lecun1998mnist} Y.~LeCun, L.~Bottou, Y.~Bengio, and P.~Haffner, ``Gradient-based learning
   applied to document recognition,'' \emph{Proc. IEEE}, vol.~86, no.~11, pp.~2278--2324, 1998.
