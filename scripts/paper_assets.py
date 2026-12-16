@@ -389,7 +389,7 @@ ax.text(9.0, 2.6, "32-bit\npsum\n(south)", fontsize=6, color=C_DN, ha="left", va
 fig.savefig(os.path.join(FIG, "arch.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: PE microarchitecture, sparse vs dense (same layout: activations top, adder bottom)
-fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.7))
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.45))
 for ax, sparse in zip(axs, (True, False)):
     ax.set_xlim(-0.5, 10.6); ax.set_ylim(-1.4, 7.6); ax.axis("off")
     ax.set_title("(a) 2:4 sparse PE: 2 multipliers" if sparse else "(b) Dense PE (baseline): 4 multipliers",
@@ -427,7 +427,7 @@ for ax, sparse in zip(axs, (True, False)):
 fig.savefig(os.path.join(FIG, "pe.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: implementation flow (OpenLane 2 steps + verification and power around it)
-fig, ax = plt.subplots(figsize=(7.0, 1.95))
+fig, ax = plt.subplots(figsize=(7.0, 1.8))
 ax.set_xlim(0, 21); ax.set_ylim(-0.3, 5.6); ax.axis("off")
 top = ["RTL\n(Verilog)", "Synthesis\n(Yosys)", "Floorplan\n+ PDN", "Placement\n+ repair", "CTS\n+ timing repair",
        "Global\nrouting"]
@@ -466,7 +466,7 @@ for lbl, title in LAYIMG:
         imgs.append((plt.imread(fn), title, bb[2] - bb[0], bb[3] - bb[1]))
 if len(imgs) == 3:
     wid = [w for _, _, w, _ in imgs]
-    fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.9), gridspec_kw={"width_ratios": wid})
+    fig, axs = plt.subplots(1, 3, figsize=(6.2, 2.55), gridspec_kw={"width_ratios": wid})
     H = max(h for *_, h in imgs)
     for ax, (im, title, w, h) in zip(axs, imgs):
         ax.imshow(im, extent=(0, w, 0, h), interpolation="lanczos")
@@ -489,7 +489,7 @@ labels = [("sparse_base", "Sparse\nbase"), ("sparse_zscg", "Sparse\nZS+CG"),
           ("dense_base", "Dense\nbase"), ("dense_zscg", "Dense\nZS+CG")]
 labels = [(l, n) for l, n in labels if l in by]
 if labels:
-    fig, ax = plt.subplots(figsize=(3.4, 2.1))
+    fig, ax = plt.subplots(figsize=(3.4, 1.45))
     xs = range(len(labels))
     seq = [by[l]["seq_area"] / 1e3 for l, _ in labels]
     icg = [by[l].get("icg_area", 0) / 1e3 for l, _ in labels]
@@ -501,14 +501,15 @@ if labels:
         ax.text(x, by[l[0]]["logic_area"] / 1e3 + 6, f"{by[l[0]]['logic_area'] / 1e3:.0f}", ha="center", fontsize=7)
     ax.set_xticks(list(xs)); ax.set_xticklabels([n for _, n in labels])
     ax.set_ylabel("Logic cell area (10$^3$ $\\mu$m$^2$)")
-    ax.legend(frameon=False, fontsize=6.5, loc="upper left")
+    ax.legend(frameon=False, fontsize=6.5, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3)
+    ax.set_ylim(0, 1.15 * max(by[l]["logic_area"] / 1e3 for l, _ in labels))
     fig.savefig(os.path.join(FIG, "area.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: power breakdown, both workloads
 labels = [(l, n) for l, n in [("sparse_base", "Sp\nbase"), ("sparse_cg", "Sp\nCG"), ("sparse_zscg", "Sp\nZS+CG"),
                               ("dense_base", "Dn\nbase"), ("dense_zscg", "Dn\nZS+CG")] if pw(l, "rand")]
 if labels:
-    fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.1), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 1.8), sharey=True)
     for ax, (wl, title) in zip(axs, (("rand", "(a) Random 2:4 workload"), ("real", "(b) MLP layer-1 workload"))):
         xs = list(range(len(labels)))
         c = [pw(l, wl, "clock") or 0 for l, _ in labels]

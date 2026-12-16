@@ -22,6 +22,12 @@
 \providecommand{\SdfStatement}{the SDF-annotated simulation result is pending.}
 \providecommand{\ChipPw}{--}\providecommand{\ChipEImgNj}{--}\providecommand{\ChipERunNj}{--}\providecommand{\MnEImgUj}{--}
 
+% no stretched gaps below floats: ragged column bottoms and fixed float spacing
+\raggedbottom
+\setlength{\textfloatsep}{10pt plus 1pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 1pt minus 2pt}
+\setlength{\floatsep}{8pt plus 1pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 1pt minus 2pt}
 % tables: footnotesize with tight columns, scaled down only when still wider than the column
 \newsavebox{\tblbox}
 \newcommand{\fittable}[1]{{\footnotesize\setlength{\tabcolsep}{3.5pt}\sbox{\tblbox}{#1}%
@@ -241,20 +247,17 @@ Table~\ref{tab:signoff} summarizes the signoff checks:
 \begin{itemize}
 \item \emph{Static timing}: OpenSTA at nine corners (ss/tt/ff $\times$ min/nom/max RC
   extraction) with 0.25~ns clock uncertainty; setup and hold slack are the worst over all
-  corners. OpenLane~2 computes its derate factor as $1-\mathit{TIME\_DERATING\_CONSTRAINT}/100$ with a Tcl \texttt{expr},
-  which in Tcl integer arithmetic is zero for the default integer value of 5, so its timing
-  repair and signoff silently run without on-chip-variation (OCV) derate. The integrated
-  2:4 ZS+CG array and the full chip were therefore re-implemented with the constraint
-  written as 5.0, which applies a 5\% early/late derate throughout; the other variants were
-  re-checked with the derate and the crosstalk bound below (Table~\ref{tab:si}).
+  corners. OpenLane~2 evaluates its derate as $1-\mathit{TIME\_DERATING\_CONSTRAINT}/100$ in
+  Tcl integer arithmetic, which is 0 for the default value 5, so its repair and signoff run
+  without on-chip-variation (OCV) derate. The integrated array and the chip were
+  re-implemented with 5.0 (5\% early/late derate); the other variants were re-checked with
+  the derate and a crosstalk bound (Table~\ref{tab:si}).
 \item \emph{Physical verification}: DRC with Magic and KLayout, LVS with Netgen, antenna
-  checks, and maximum slew, capacitance and fanout checks. The remaining slew warnings occur
-  only at the slow corner and exceed the 0.75~ns library limit by at most 0.22~ns on the
-  internal nets of the arrays and 0.37~ns in the full chip; their delay is included in the
-  reported slack. The largest one (0.65~ns) is on the \texttt{clk} input net itself, which a
-  pad driver would drive in a packaged chip. Most max-fanout warnings (limit 10) are clock-tree buffers
-  driving up to 20 flip-flops, which clock-tree synthesis sizes for that load; the rest are
-  signal nets with at most 26 loads, whose delay is likewise included in the slack.
+  checks, and maximum slew, capacitance and fanout checks. Slew warnings occur only at the
+  slow corner, at most 0.22~ns (arrays) and 0.37~ns (chip) over the 0.75~ns limit, plus
+  0.65~ns on the \texttt{clk} input net that a pad would drive. Most fanout warnings (limit
+  10) are clock-tree buffers driving up to 20 flip-flops; signal nets have at most 26 loads.
+  The delay of all of them is included in the reported slack.
 \item \emph{Power integrity}: static IR drop and electromigration with OpenROAD PDNSim, using
   the power from the real-workload activity.
 \item \emph{Timing-annotated simulation}: the routed netlist with SDF delays at the slow corner
@@ -311,7 +314,7 @@ count. All variants meet the \ClkNs~ns clock at every corner with positive hold 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figs/area.pdf}
+\includegraphics[width=0.9\columnwidth]{figs/area.pdf}
 \caption{Logic area breakdown of the sparse and dense arrays.}
 \label{fig:area}
 \end{figure}
@@ -370,11 +373,9 @@ slack and, with the bound applied, closes setup at \SiChipFmax~MHz instead of 40
 slack \SiChipSetup~ns). Its critical path is the wide multiply of the requantization
 stage in the NPU post-processing unit, not the systolic array.
 
-In the first implementation, design repair after global routing had inserted a chain of
-about 45 wire buffers within a 40~$\mu$m box on the most critical net of the integrated
-array, adding 7.7~ns. The final runs disable that step; the drivers are sized during
-placement and clock-tree repair, and the routed design then meets timing with 3.8~ns of
-setup slack with the derate applied, against 0.2~ns without it before.
+Design repair after global routing had first inserted a chain of about 45 wire buffers
+(7.7~ns) on the most critical net of the integrated array; with that step disabled, the
+array meets timing with 3.8~ns of derated setup slack instead of 0.2~ns without derate.
 
 \subsection{Accuracy}
 To check that 2:4 sparsity is usable at this precision, two MLPs are trained, pruned to 2:4
@@ -433,8 +434,8 @@ SPI-limited throughput (images/s) & \InfSpiIps & \MnSpiIps \\
 \end{table}
 To evaluate the accelerator as a whole, both networks run end to end on the chip
 (Table~\ref{tab:infer}): the complete digits test set and the first \MnImages\ MNIST test images
-(the cycle-accurate simulation of the full MNIST test set would take about a day; the
-accuracy of all 10\,000 images is the reference column of Table~\ref{tab:acc}). The host side only
+(simulating all 10\,000 would take about a day; Table~\ref{tab:acc} gives their reference
+accuracy). The host side only
 tiles and moves data: for every batch of 16 images it writes the weights, bias, requantization
 parameters and inputs of each pass, starts the NPU and reads back the results. A layer with
 $K$ inputs takes $K/16$ accumulate passes for each group of four outputs (four passes for the
@@ -487,14 +488,12 @@ Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
 \end{table}
 
 \subsection{Comparison with prior work}
-Table~\ref{tab:prior} places this work among related accelerators. Large designs such as the
-TPU and Eyeriss report silicon but no equal-function dense baseline, and the structured-sparse
-systolic designs closest to this work report results at a 16\,nm node with proprietary tools.
-This work is smaller and in an older node, so its absolute throughput and efficiency are not
-comparable to them; its contribution is a controlled comparison: the 2:4 and dense arrays
-differ only in the PE, go through the same open flow to signed-off GDS, and are measured with
-gate-level switching activity, so the area and energy differences are attributable to the 2:4
-support alone, and every step can be reproduced.
+In Table~\ref{tab:prior}, the TPU and Eyeriss report silicon without an equal-function dense
+baseline, and the closest structured-sparse systolic designs report 16\,nm results with
+proprietary tools. This work is smaller and in an older node, so absolute throughput and
+efficiency are not comparable; its contribution is a controlled comparison: the two arrays
+differ only in the PE and go through the same open flow to signed-off GDS, so the measured
+differences are due to the 2:4 support alone, and every step can be reproduced.
 
 \section{Discussion and Limitations}
 2:4 sparsity reduces area much more than power in this design, because a 4$\times$4 array
