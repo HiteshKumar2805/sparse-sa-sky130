@@ -221,6 +221,8 @@ the slow corner, and runs an MLP slice over SPI bit-exactly (`scripts/chip_power
 - Zero-skip covers zero activations; a zero weight still lets the multiplier toggle with its activation.
 - Power is from a single typical corner; compare variants, not absolute mW.
 - Max-slew warnings remain at the slow corner (see Results); no DFT/scan or pad ring.
+- Max-fanout warnings (limit 10): mostly clock-tree buffers driving up to 20 flops; signal nets
+  have at most 26 loads. Their delay is in the reported slack.
 - OpenLane 2 applies no OCV derate when `TIME_DERATING_CONSTRAINT` is an integer (Tcl integer
   division in `base.sdc`); the configs use `5.0`. `scripts/si_sta.sh` re-checks every final run
   with the 5% derate and a crosstalk bound (coupling caps x2 for setup, x0 for hold). All arrays

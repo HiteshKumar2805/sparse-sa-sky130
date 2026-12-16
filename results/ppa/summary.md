@@ -1,16 +1,16 @@
 # PPA summary (sky130 hd, 4x4 array, 25 ns clock, typical corner)
 
-Setup/hold: worst over all 9 STA corners (ss/tt/ff x min/nom/max RC). Slew/cap: max
-transition/capacitance violations, all corners.
+Setup/hold: worst over all 9 STA corners (ss/tt/ff x min/nom/max RC). Slew/cap/fanout: max
+transition/capacitance/fanout (limit 10) violations, all corners.
 
-| Variant | Logic area (um2) | Flops | ICGs | Setup WS (ns) | Hold WS (ns) | DRC | LVS | Antenna | Slew | Cap |
-|---|---|---|---|---|---|---|---|---|---|---|
-| sparse_base - 2:4 sparse, no zero-skip, no clock gating | 228,101 | 1487 | 0 | +6.49 | +0.101 | 0 | 0 | 0 | 3 | 2 |
-| sparse_cg - 2:4 sparse, clock gating only | 220,414 | 1487 | 110 | +6.12 | +0.123 | 0 | 0 | 0 | 3 | 0 |
-| sparse_zscg - 2:4 sparse, zero-skip clock gating (full) | 192,860 | 1547 | 128 | +3.76 | +0.204 | 0 | 0 | 0 | 26 | 0 |
-| dense_base - dense, no zero-skip, no clock gating | 372,411 | 1711 | 0 | +4.21 | +0.081 | 0 | 0 | 0 | 7 | 0 |
-| dense_zscg - dense, zero-skip clock gating (full) | 313,970 | 1771 | 128 | +3.21 | +0.103 | 0 | 0 | 0 | 21 | 0 |
-| chip - whole chip: SPI + buffers + array (zero-skip clock gating) + postproc | 646,409 | 7181 | 128 | +1.12 | +0.155 | 0 | 0 | 0 | 170 | 0 |
+| Variant | Logic area (um2) | Flops | ICGs | Setup WS (ns) | Hold WS (ns) | DRC | LVS | Antenna | Slew | Cap | Fanout |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sparse_base - 2:4 sparse, no zero-skip, no clock gating | 228,101 | 1487 | 0 | +6.49 | +0.101 | 0 | 0 | 0 | 3 | 2 | 57 |
+| sparse_cg - 2:4 sparse, clock gating only | 220,414 | 1487 | 110 | +6.12 | +0.123 | 0 | 0 | 0 | 3 | 0 | 26 |
+| sparse_zscg - 2:4 sparse, zero-skip clock gating (full) | 192,860 | 1547 | 128 | +3.76 | +0.204 | 0 | 0 | 0 | 26 | 0 | 39 |
+| dense_base - dense, no zero-skip, no clock gating | 372,411 | 1711 | 0 | +4.21 | +0.081 | 0 | 0 | 0 | 7 | 0 | 79 |
+| dense_zscg - dense, zero-skip clock gating (full) | 313,970 | 1771 | 128 | +3.21 | +0.103 | 0 | 0 | 0 | 21 | 0 | 38 |
+| chip - whole chip: SPI + buffers + array (zero-skip clock gating) + postproc | 646,409 | 7181 | 128 | +1.12 | +0.155 | 0 | 0 | 0 | 170 | 0 | 372 |
 
 ## Power, random 2:4 workload (mW)
 

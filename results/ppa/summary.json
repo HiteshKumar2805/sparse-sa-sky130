@@ -13,6 +13,7 @@
     "antenna": 0,
     "slew": 3,
     "cap": 2,
+    "fanout": 57,
     "power": {
       "rand": {
         "sequential": {
@@ -91,6 +92,7 @@
     "antenna": 0,
     "slew": 3,
     "cap": 0,
+    "fanout": 26,
     "power": {
       "rand": {
         "sequential": {
@@ -169,6 +171,7 @@
     "antenna": 0,
     "slew": 26,
     "cap": 0,
+    "fanout": 39,
     "power": {
       "rand": {
         "sequential": {
@@ -247,6 +250,7 @@
     "antenna": 0,
     "slew": 7,
     "cap": 0,
+    "fanout": 79,
     "power": {
       "rand": {
         "sequential": {
@@ -325,6 +329,7 @@
     "antenna": 0,
     "slew": 21,
     "cap": 0,
+    "fanout": 38,
     "power": {
       "rand": {
         "sequential": {
@@ -403,6 +408,7 @@
     "antenna": 0,
     "slew": 170,
     "cap": 0,
+    "fanout": 372,
     "power": {
       "rand": null,
       "real": null

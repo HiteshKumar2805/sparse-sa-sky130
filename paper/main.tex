@@ -217,7 +217,9 @@ Table~\ref{tab:signoff} summarizes the signoff checks:
   only at the slow corner and exceed the 0.75~ns library limit by at most 0.22~ns on the
   internal nets of the arrays and 0.37~ns in the full chip; their delay is included in the
   reported slack. The largest one (0.65~ns) is on the \texttt{clk} input net itself, which a
-  pad driver would drive in a packaged chip.
+  pad driver would drive in a packaged chip. Most max-fanout warnings (limit 10) are clock-tree buffers
+  driving up to 20 flip-flops, which clock-tree synthesis sizes for that load; the rest are
+  signal nets with at most 26 loads, whose delay is likewise included in the slack.
 \item \emph{Power integrity}: static IR drop and electromigration with OpenROAD PDNSim, using
   the power from the real-workload activity.
 \item \emph{Timing-annotated simulation}: the routed netlist with SDF delays at the slow corner

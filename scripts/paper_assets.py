@@ -281,14 +281,14 @@ for lbl, name in order:
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "power.tex"), "w").write("\n".join(L) + "\n")
 
-L = [r"\begin{tabular}{lrrrrrr}", r"\hline",
-     r"Design & DRC & LVS & Antenna & Slew & Cap & IR drop (mV) \\", r"\hline"]
+L = [r"\begin{tabular}{lrrrrrrr}", r"\hline",
+     r"Design & DRC & LVS & Antenna & Slew & Cap & Fanout & IR drop (mV) \\", r"\hline"]
 for lbl, name in order + [("chip", "Full chip")]:
     r = by.get(lbl)
     if r:
         p = r.get("power", {}).get("real") or {}
         ir = f"{1e3 * p['ir_drop_worst_v']:.2f}" if "ir_drop_worst_v" in p else "--"
-        L.append(f"{name} & {r['drc']} & {r['lvs']} & {r['antenna']} & {r['slew']} & {r['cap']} & {ir} \\\\")
+        L.append(f"{name} & {r['drc']} & {r['lvs']} & {r['antenna']} & {r['slew']} & {r['cap']} & {r.get('fanout', '--')} & {ir} \\\\")
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "signoff.tex"), "w").write("\n".join(L) + "\n")
 

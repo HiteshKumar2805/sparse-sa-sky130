@@ -113,6 +113,7 @@ def main():
                "antenna": m.get("route__antenna_violation__count"),
                "slew": m.get("design__max_slew_violation__count"),
                "cap": m.get("design__max_cap_violation__count"),
+               "fanout": m.get("design__max_fanout_violation__count"),
                "power": {wl: power(label, wl) for wl, _ in WORKLOADS}}
         row.update(netlist_stats(run, areas) or {})
         rows.append(row)
@@ -123,14 +124,14 @@ def main():
 
     by = {r["label"]: r for r in rows}
     L = ["# PPA summary (sky130 hd, 4x4 array, 25 ns clock, typical corner)", ""]
-    L += ["Setup/hold: worst over all 9 STA corners (ss/tt/ff x min/nom/max RC). Slew/cap: max",
-          "transition/capacitance violations, all corners.", "",
-          "| Variant | Logic area (um2) | Flops | ICGs | Setup WS (ns) | Hold WS (ns) | DRC | LVS | Antenna | Slew | Cap |",
-          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    L += ["Setup/hold: worst over all 9 STA corners (ss/tt/ff x min/nom/max RC). Slew/cap/fanout: max",
+          "transition/capacitance/fanout (limit 10) violations, all corners.", "",
+          "| Variant | Logic area (um2) | Flops | ICGs | Setup WS (ns) | Hold WS (ns) | DRC | LVS | Antenna | Slew | Cap | Fanout |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         L.append(f"| {r['label']} - {r['desc']} | {r.get('logic_area', 0):,.0f} | {r.get('n_seq', '-')} | "
                  f"{r.get('n_icg', '-')} | {r['setup_ws']:+.2f} | {r['hold_ws']:+.3f} | {r['drc']} | "
-                 f"{r['lvs']} | {r['antenna']} | {r['slew']} | {r['cap']} |")
+                 f"{r['lvs']} | {r['antenna']} | {r['slew']} | {r['cap']} | {r.get('fanout', '-')} |")
     for wl, wdesc in WORKLOADS:
         L += ["", f"## Power, {wdesc} workload (mW)", "",
               "| Variant | Total | Clock | Sequential | Combinational | vs own baseline | Worst IR drop (mV) | Max grid current (uA) |",
