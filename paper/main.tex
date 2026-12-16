@@ -13,6 +13,7 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
 
 \renewcommand{\labelitemi}{$\bullet$}
 \input{numbers.tex}
@@ -416,7 +417,7 @@ equal throughput on 2:4 workloads, the sparse array uses \AreaRedBase\% less log
 \ZsSaveSpReal\%. With equal training, the 2:4 INT8 MNIST network loses \EqMnGap~points of
 accuracy. All sources are available at \RepoURL.
 
-\IEEEtriggeratref{15}
+\IEEEtriggeratref{16}
 \begin{thebibliography}{99}
 \bibitem{kung1979} H.~T. Kung and C.~E. Leiserson, ``Systolic arrays (for VLSI),'' in
   \emph{Sparse Matrix Proceedings 1978}, SIAM, 1979, pp.~256--282.
@@ -438,7 +439,7 @@ accuracy. All sources are available at \RepoURL.
   networks from scratch,'' in \emph{Proc. ICLR}, 2021.
 
 \bibitem{mishra2021} A.~Mishra \emph{et al.}, ``Accelerating sparse deep neural networks,''
-  arXiv:2104.08378, 2021.
+  arXiv:\allowbreak 2104.08378, 2021.
 
 \bibitem{zhang2016cambriconx} S.~Zhang \emph{et al.}, ``Cambricon-X: An accelerator for sparse
   neural networks,'' in \emph{Proc. MICRO}, 2016.
@@ -465,7 +466,7 @@ Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
   2022.
 
 \bibitem{jeong2023vegeta} G.~Jeong \emph{et al.}, ``VEGETA: Vertically-integrated extensions
-  for sparse/dense GEMM tile acceleration on CPUs,'' in \emph{Proc. HPCA}, 2023.
+  for sparse/\allowbreak dense GEMM tile acceleration on CPUs,'' in \emph{Proc. HPCA}, 2023.
 
 \bibitem{wu2023highlight} Y.~N. Wu \emph{et al.}, ``HighLight: Efficient and flexible DNN
   acceleration with hierarchical structured sparsity,'' in \emph{Proc. MICRO}, 2023.
@@ -480,18 +481,18 @@ Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
   learnings from the OpenROAD project,'' in \emph{Proc. DAC}, 2019.
 
 \bibitem{sky130} SkyWater Technology and Google, ``SkyWater SKY130 open-source PDK,''
-  https://github.com/google/skywater-pdk.
+  \url{https://github.com/google/skywater-pdk}.
 
 \bibitem{opensta} Parallax Software, ``OpenSTA static timing analyzer,''
-  https://github.com/parallaxsw/OpenSTA.
+  \url{https://github.com/parallaxsw/OpenSTA}.
 
 \bibitem{magic} J.~K. Ousterhout \emph{et al.}, ``Magic: A VLSI layout system,'' in
   \emph{Proc. DAC}, 1984.
 
-\bibitem{klayout} M.~K\"offerlein, ``KLayout,'' https://www.klayout.de.
+\bibitem{klayout} M.~K\"offerlein, ``KLayout,'' \url{https://www.klayout.de}.
 
 \bibitem{yosyshq_eqy} YosysHQ, ``EQY and SymbiYosys: equivalence and formal checking front-ends
-  for Yosys,'' https://github.com/YosysHQ/eqy, https://github.com/YosysHQ/sby.
+  for Yosys,'' \url{https://github.com/YosysHQ/eqy}, \url{https://github.com/YosysHQ/sby}.
 
 \bibitem{kahng2000switch} A.~B. Kahng, S.~Muddu, and E.~Sarto, ``On switch factor based analysis
   of coupled RC interconnects,'' in \emph{Proc. DAC}, 2000.
