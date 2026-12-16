@@ -37,7 +37,9 @@
 \newcommand{\fittable}[1]{{\footnotesize\setlength{\tabcolsep}{3.5pt}\sbox{\tblbox}{#1}%
   \ifdim\wd\tblbox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\tblbox}}\else\usebox{\tblbox}\fi}}
 \ifdefined\usingieee\IEEEoverridecommandlockouts\def\IEEEkeywordsname{Keywords}\fi
-\newcommand{\CopyrightLine}{XXX-X-XXXX-XXXX-X/XX/\$XX.00~\copyright 20XX IEEE}
+% IEEE copyright line: off until the conference supplies the real one, e.g.
+% \newcommand{\CopyrightLine}{979-8-XXXX-XXXX-X/26/\$31.00~\copyright 2026 IEEE}
+\newcommand{\CopyrightLine}{}
 \begin{document}
 
 \title{RTL-to-GDS Comparison of Dense and 2:4 Structured-Sparse
@@ -59,8 +61,10 @@
 \maketitle
 \ifdefined\usingieee
 % copyright line as in the IEEE template: replace with the line your conference gives you
+\ifx\CopyrightLine\empty\else
 \IEEEpubid{\makebox[\columnwidth]{\CopyrightLine\hfill}\hspace{\columnsep}\makebox[\columnwidth]{ }}
 \IEEEpubidadjcol
+\fi
 \fi
 
 \begin{abstract}
