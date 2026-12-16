@@ -403,6 +403,23 @@ for lbl, name in order:
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "power.tex"), "w").write("\n".join(L) + "\n")
 
+# combined area / timing / power table (short paper)
+SHORT = {"sparse_base": "2:4, base", "sparse_cg": "2:4, CG", "sparse_zscg": "2:4, ZS+CG",
+         "dense_base": "Dense, base", "dense_zscg": "Dense, ZS+CG"}
+L = [r"\begin{tabular}{lrrrrrrrr}", r"\hline",
+     r"Variant & Logic area & ICGs & Setup & Hold & $f_{\max}$ & \multicolumn{2}{c}{Power (mW)} & pJ/ \\",
+     r" & ($\mu$m$^2$) & & WS (ns) & WS (ns) & (MHz) & random & MLP & MAC \\", r"\hline"]
+for lbl, name in order:
+    r = by.get(lbl)
+    if r:
+        _o = ocv(lbl)
+        pr, pm = pw(lbl, "rand"), pw(lbl, "real")
+        em = WIN * pm * 1e-3 / (MACS_PER_CYCLE * F_HZ) * 1e12 if pm else None
+        L.append(f"{SHORT[lbl]} & {r.get('logic_area', 0):,.0f} & {r.get('n_icg', 0)} & {_o[0]:+.2f} & {_o[1]:+.3f} & "
+                 f"{1e3 / (CLK_NS - _o[0]):.0f} & {fmt(pr, '.1f')} & {fmt(pm, '.1f')} & {fmt(em, '.2f')} \\\\")
+L += [r"\hline", r"\end{tabular}"]
+open(os.path.join(TAB, "results.tex"), "w").write("\n".join(L) + "\n")
+
 L = [r"\begin{tabular}{lrrrrrrr}", r"\hline",
      r"Design & DRC & LVS & Antenna & Slew & Cap & Fanout & IR drop (mV) \\", r"\hline"]
 for lbl, name in order + [("chip", "Full chip")]:
