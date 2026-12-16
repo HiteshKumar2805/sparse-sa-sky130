@@ -1,0 +1,40 @@
+sky130_fd_sc_hd__a2111oi_1 (3)             |sky130_fd_sc_hd__a2111oi_1 (3)             
+sky130_fd_sc_hd__bufinv_8 (1)              |sky130_fd_sc_hd__bufinv_8 (1)              
+sky130_fd_sc_hd__o311ai_1 (2)              |sky130_fd_sc_hd__o311ai_1 (2)              
+sky130_fd_sc_hd__or4_4 (1)                 |sky130_fd_sc_hd__or4_4 (1)                 
+sky130_fd_sc_hd__dlclkp_2 (16)             |sky130_fd_sc_hd__dlclkp_2 (16)             
+sky130_fd_sc_hd__a311o_2 (4)               |sky130_fd_sc_hd__a311o_2 (4)               
+sky130_fd_sc_hd__nand3b_4 (1)              |sky130_fd_sc_hd__nand3b_4 (1)              
+sky130_fd_sc_hd__a32o_4 (3)                |sky130_fd_sc_hd__a32o_4 (3)                
+sky130_fd_sc_hd__o21ba_2 (5)               |sky130_fd_sc_hd__o21ba_2 (5)               
+sky130_fd_sc_hd__or4bb_4 (2)               |sky130_fd_sc_hd__or4bb_4 (2)               
+sky130_fd_sc_hd__conb_1 (1)                |sky130_fd_sc_hd__conb_1 (1)                
+sky130_fd_sc_hd__or4b_4 (2)                |sky130_fd_sc_hd__or4b_4 (2)                
+sky130_fd_sc_hd__o41a_2 (1)                |sky130_fd_sc_hd__o41a_2 (1)                
+sky130_fd_sc_hd__and4b_4 (2)               |sky130_fd_sc_hd__and4b_4 (2)               
+sky130_fd_sc_hd__o22ai_4 (1)               |sky130_fd_sc_hd__o22ai_4 (1)               
+sky130_fd_sc_hd__a2111o_2 (1)              |sky130_fd_sc_hd__a2111o_2 (1)              
+sky130_fd_sc_hd__dfstp_4 (2)               |sky130_fd_sc_hd__dfstp_4 (2)               
+sky130_fd_sc_hd__o311ai_4 (1)              |sky130_fd_sc_hd__o311ai_4 (1)              
+Number of devices: 65567                   |Number of devices: 65567                   
+Number of nets: 64813                      |Number of nets: 64813                      
+---------------------------------------------------------------------------------------
+Netlists match uniquely.
+
+Subcircuit pins:
+Circuit 1: chip_top                        |Circuit 2: chip_top                        
+-------------------------------------------|-------------------------------------------
+spi_miso                                   |spi_miso                                   
+rst_n                                      |rst_n                                      
+spi_cs_n                                   |spi_cs_n                                   
+spi_mosi                                   |spi_mosi                                   
+spi_sck                                    |spi_sck                                    
+clk                                        |clk                                        
+VGND                                       |VGND                                       
+VPWR                                       |VPWR                                       
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes chip_top and chip_top are equivalent.
+
+Final result: Circuits match uniquely.
+.

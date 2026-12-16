@@ -1,0 +1,5 @@
+ABC command line: "read_aiger ./openlane/runs/sparse_zscg_e/sec/miter.aig; print_stats; bmc3 -F 30 -T 5280".
+[1;37m./openlane/runs/sparse_zscg_e/sec/miter:[0m i/o =  156/    1  lat = 5821  and =  75265  lev = 88
+No output asserted in 13 frames. Resource limit reached (timeout 5280 sec). Time =  5280.14 sec
+SEQUENTIAL EQUIVALENCE BOUNDED_PASS  (5386 s, 5821 latches, 75265 ANDs)
+bounded: no counterexample in 13 frames

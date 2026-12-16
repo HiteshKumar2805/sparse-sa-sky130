@@ -262,11 +262,14 @@ if os.path.exists(ver_f):
              f"accumulator and output-bus registers as pure sign extension, which name-matched "
              f"cut points cannot model, and {nt} (one accumulator adder) exceed the time limit")
         if sec and sec.get("bmc_frames"):
-            s += (f". A whole-design sequential miter ({sec['latches']:,} state elements after "
-                  f"the clock-gate modelling transform) has no counterexample within "
-                  f"{sec['bmc_frames']} clock cycles from reset; this bounded check is shallow, "
-                  f"since loading all 16 weights alone takes 16 cycles. The remaining evidence "
-                  f"is the bit-exact gate-level simulations.")
+            s += (f". A whole-design sequential miter of RTL and netlist ({sec['latches']:,} state "
+                  f"elements after the clock-gate modelling transform), started from an all-zero "
+                  f"state with all {sec['inputs']} inputs, reset included, unconstrained and every "
+                  f"output compared each cycle, has no counterexample within {sec['bmc_frames']} "
+                  f"cycles, where the {round(sec['seconds'] / 60)}-minute limit of the bounded check "
+                  f"stopped it. This is shallow, since loading all 16 weights alone takes 16 cycles, "
+                  f"and is not an unbounded proof; the remaining evidence is the bit-exact gate-level "
+                  f"simulations.")
         else:
             s += "; these are covered by the bit-exact gate-level simulations."
         m("SecStatement", s)
@@ -679,7 +682,7 @@ if labels:
 labels = [(l, n) for l, n in [("sparse_base", "Sp\nbase"), ("sparse_cg", "Sp\nCG"), ("sparse_zscg", "Sp\nZS+CG"),
                               ("dense_base", "Dn\nbase"), ("dense_zscg", "Dn\nZS+CG")] if pw(l, "rand")]
 if labels:
-    fig, axs = plt.subplots(1, 2, figsize=(3.5, 1.75), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(3.5, 1.6), sharey=True)
     for ax, (wl, title) in zip(axs, (("rand", "(a) Random 2:4"), ("real", "(b) MLP layer 1"))):
         xs = list(range(len(labels)))
         c = [pw(l, wl, "clock") or 0 for l, _ in labels]

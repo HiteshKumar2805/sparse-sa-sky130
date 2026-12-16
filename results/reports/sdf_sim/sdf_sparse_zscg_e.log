@@ -1,0 +1,6 @@
+SDF openlane/runs/sparse_zscg_e/final/sdf/max_ss_100C_1v60/sparse_sa_top__max_ss_100C_1v60.sdf: 21356 instances, 51886 interconnect entries dropped
+SDF check: y_valid rises 2.464 ns after the clock edge
+outputs 64, errors 0
+RESULT: PASS
+SDF annotation errors: 0
+SDF SIM PASS: sparse_zscg_e @ max_ss_100C_1v60

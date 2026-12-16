@@ -1,0 +1,6 @@
+SDF openlane/runs/chip_e/final/sdf/max_ss_100C_1v60/chip_top__max_ss_100C_1v60.sdf: 64804 instances, 151054 interconnect entries dropped
+SDF check: miso changes 2.885 ns after the clock edge
+run cycles: 43, 43   errors: 0
+RESULT: PASS
+SDF annotation errors: 0
+SDF SIM PASS: chip_e @ max_ss_100C_1v60

@@ -1,0 +1,42 @@
+sparse_sa_top: 2923 partitions; proving with 3 jobs
+  ... 500/2923
+  ... 1000/2923
+  TIMEOUT  cec  sparse_sa_top.u_array.g_row.0.g_col.0.u_pe.psum_next.10
+  TIMEOUT  cec  sparse_sa_top.u_array.g_row.0.g_col.0.u_pe.psum_next.11
+  TIMEOUT  cec  sparse_sa_top.u_array.g_row.0.g_col.0.u_pe.psum_next.12
+  TIMEOUT  cec  sparse_sa_top.u_array.g_row.0.g_col.0.u_pe.psum_next.13
+  TIMEOUT  cec  sparse_sa_top.u_array.g_row.0.g_col.0.u_pe.psum_next.14
+  TIMEOUT  cec  sparse_sa_top.u_array.g_row.0.g_col.0.u_pe.psum_next.15
+  TIMEOUT  cec  sparse_sa_top.u_array.g_row.0.g_col.0.u_pe.psum_next.16
+  ... 1500/2923
+  FAIL     cec  sparse_sa_top.u_array.g_row.1.g_col.0.u_pe.psum_next.18
+  FAIL     cec  sparse_sa_top.u_array.g_row.1.g_col.1.u_pe.psum_next.18
+  FAIL     cec  sparse_sa_top.u_array.g_row.1.g_col.2.u_pe.psum_next.18
+  FAIL     cec  sparse_sa_top.u_array.g_row.1.g_col.3.u_pe.psum_next.18
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.0.u_pe.psum_next.17
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.0.u_pe.psum_next.18
+  ... 2000/2923
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.1.u_pe.psum_next.17
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.1.u_pe.psum_next.18
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.2.u_pe.psum_next.17
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.2.u_pe.psum_next.18
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.3.u_pe.psum_next.17
+  FAIL     cec  sparse_sa_top.u_array.g_row.2.g_col.3.u_pe.psum_next.18
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.0.u_pe.psum_next.19
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.0.u_pe.psum_next.20
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.0.u_pe.psum_next.21
+  ... 2500/2923
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.1.u_pe.psum_next.19
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.1.u_pe.psum_next.20
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.1.u_pe.psum_next.21
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.2.u_pe.psum_next.19
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.2.u_pe.psum_next.20
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.2.u_pe.psum_next.21
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.3.u_pe.psum_next.19
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.3.u_pe.psum_next.20
+  FAIL     cec  sparse_sa_top.u_array.g_row.3.g_col.3.u_pe.psum_next.21
+  FAIL     cec  sparse_sa_top.y_data.30
+  FAIL     cec  sparse_sa_top.y_data.61
+  FAIL     cec  sparse_sa_top.y_data.94
+{"FAIL/cec": 27, "PASS/cec": 1148, "PASS/pdr": 1741, "TIMEOUT/cec": 7} slowest 900.5 s
+EQUIVALENCE FAIL: sparse_sa_top RTL vs openlane/runs/sparse_zscg_e/final/nl/sparse_sa_top.nl.v

@@ -1,0 +1,6 @@
+SDF openlane/runs/dense_zscg_e/final/sdf/max_ss_100C_1v60/dense_sa_top__max_ss_100C_1v60.sdf: 36224 instances, 86563 interconnect entries dropped
+SDF check: y_valid rises 2.661 ns after the clock edge
+outputs 64, errors 0
+RESULT: PASS
+SDF annotation errors: 0
+SDF SIM PASS: dense_zscg_e @ max_ss_100C_1v60

@@ -1,0 +1,14 @@
+warning: In a derivation named 'neovim-unwrapped-0.9.5', 'structuredAttrs' disables the effect of the derivation attribute 'disallowedRequisites'; use 'outputChecks.<output>.disallowedRequisites' instead
+warning: Using 'builtins.derivation' to create a derivation named 'devshell-env.bash' that references the store path '/nix/store/i1aw9jjgxcvyd642s12kw3iasmarwd42-source' without a proper context. The resulting derivation will not have a correct store reference, so this is unreliable and may stop working in the future.
+Annotated 746722 pin activities.
+Group                  Internal  Switching    Leakage      Total
+                          Power      Power      Power      Power (Watts)
+----------------------------------------------------------------
+Sequential             3.16e-03   3.38e-04   1.89e-08   3.49e-03  17.3%
+Combinational          5.98e-03   6.92e-03   1.45e-07   1.29e-02  63.9%
+Clock                  1.97e-03   1.81e-03   9.98e-08   3.78e-03  18.7%
+Macro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+Pad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+----------------------------------------------------------------
+Total                  1.11e-02   9.07e-03   2.64e-07   2.02e-02 100.0%
+                          55.0%      45.0%       0.0%

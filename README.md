@@ -252,6 +252,13 @@ Sky130, 25 ns, zero-skip clock gating (run tag `chip_e`): 646,409 um2 logic area
 antenna 0. The final netlist passes the SPI-pin testbench at gate level, with SDF cell delays at
 the slow corner, and runs an MLP slice over SPI bit-exactly (`scripts/chip_power.sh`).
 
+## Implementation evidence (`results/reports/`)
+`python3 scripts/export_reports.py` copies the key reports of every final run (the full run
+directories are not in git): OpenLane metrics, worst setup/hold paths, every slew/cap/fanout
+warning per corner, Magic/KLayout DRC and Netgen LVS results, OCV/crosstalk re-checks, gate-level
+power reports (zero-delay and SDF), SDF simulation results, and the EQY / bounded-check logs.
+Per-seed accuracy: `results/{accuracy,mnist}/equal_budget.json`.
+
 ## Known limits
 
 - Row 0 / column 0 PEs take activations straight from the input port, so their multipliers are not
