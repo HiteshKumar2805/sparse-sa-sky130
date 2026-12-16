@@ -10,6 +10,7 @@
 }
 \usepackage{amsmath}
 \usepackage{graphicx}
+\usepackage{booktabs}
 \usepackage[hidelinks]{hyperref}
 
 \renewcommand{\labelitemi}{$\bullet$}
@@ -138,18 +139,18 @@ dense baseline built in the same flow (Table~\ref{tab:prior}).
 precision and array size differ too much for a fair comparison of absolute numbers)}
 \label{tab:prior}
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{tabular}{llllllll}
-\hline
+\begin{tabular}{llllllcc}
+\toprule
 Work & Technology & Precision & Compute array & Sparsity used & Result level & Same-flow dense & Open \\
  & & & & & & baseline & source \\
-\hline
+\midrule
 TPU v1~\cite{jouppi2017} & 28\,nm & INT8 & 256$\times$256 systolic, WS & none & silicon & -- & no \\
 Eyeriss~\cite{chen2017eyeriss} & 65\,nm & 16-bit fixed & 12$\times$14 PEs, row-stat. & zero activations (gating) & silicon & -- & no \\
 EIE~\cite{han2016eie} & 45\,nm & 16-bit fixed & 64 PEs & unstructured weights + act. & layout + simulation & -- & no \\
 STA~\cite{liu2020sta} & 16\,nm & INT8 & systolic tensor array & block (DBB) weights & synthesis & yes & no \\
 S2TA~\cite{liu2022s2ta} & 16\,nm & INT8 & systolic tensor array & DBB weights + act. & ASIC evaluation & yes & no \\
 \textbf{This work} & 130\,nm (SKY130) & INT8 / 32-bit acc. & 4$\times$4 systolic, WS & 2:4 weights + zero act. & signed-off GDS & yes & yes \\
-\hline
+\bottomrule
 \end{tabular}}
 \end{table*}
 
@@ -358,7 +359,7 @@ worst static IR drop of the sparse array with zero-skip clock gating is \IrSpZs~
 
 \begin{table}[t]
 \centering
-\caption{Worst slack under OCV derate and the crosstalk bound (routed, extracted parasitics; setup with max-RC, hold with min-RC extraction; OCV: 5\% early/late derate; SI: coupling capacitance $\times$2 for setup, $\times$0 for hold)}
+\caption{Worst slack under OCV derate and the crosstalk bound (routed, extracted parasitics; setup at ss, 100\,$^\circ$C with max-RC, hold at ff, $-40\,^\circ$C with min-RC extraction; OCV: 5\% early/late derate; SI: coupling capacitance $\times$2 for setup, $\times$0 for hold)}
 \label{tab:si}
 \fittable{\input{tables/si.tex}}
 \end{table}
@@ -412,11 +413,11 @@ pass applies bias, requantization and ReLU. The chip occupies \AreaChip~$\mu$m$^
 \caption{End-to-end inference of 2:4 INT8 networks on the chip (\ClkMHz~MHz)}
 \label{tab:infer}
 \fittable{%
-\begin{tabular}{lrr}
-\hline
+\begin{tabular}{lcc}
+\toprule
  & Digits & MNIST \\
 Network & 64-32-10 & 784-128-10 \\
-\hline
+\midrule
 Test images run on the chip & \InfImages & \MnImages \\
 Accuracy on the chip & \InfAcc\% & \MnAcc\% \\
 Integer reference accuracy & \InfAccRef\% & \MnAccRef\% \\
@@ -430,7 +431,7 @@ Array utilization & \InfUtil\% & \MnUtil\% \\
 Batch latency, 16 images ($\mu$s) & \InfLatUs & \MnLatUs \\
 Energy per image (compute) & \ChipEImgNj~nJ & \MnEImgUj~$\mu$J \\
 SPI-limited throughput (images/s) & \InfSpiIps & \MnSpiIps \\
-\hline
+\bottomrule
 \end{tabular}}
 \end{table}
 To evaluate the accelerator as a whole, both networks run end to end on the chip
@@ -475,16 +476,16 @@ energy per image than dense without zero-skip and \HcRedZs\% less with it.
 \centering
 \caption{MNIST: each model on its array (array only, routed netlists, typical corner)}
 \label{tab:mnisthw}
-\begin{tabular}{lrrr}
-\hline
+\begin{tabular}{lccc}
+\toprule
 Array / model & Accuracy & Power & Energy/image \\
  & (10k) & (mW) & ($\mu$J) \\
-\hline
+\midrule
 Dense, baseline & \HcAccDn\% & \HcPwDnBase & \HcEDnBase \\
 2:4 sparse, baseline & \HcAccSp\% & \HcPwSpBase & \HcESpBase \\
 Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
 2:4 sparse, ZS+CG & \HcAccSp\% & \HcPwSpZs & \HcESpZs \\
-\hline
+\bottomrule
 \end{tabular}
 \end{table}
 

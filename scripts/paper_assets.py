@@ -28,7 +28,7 @@ K = 4 * R
 MACS_PER_CYCLE = K * N                     # dense-equivalent MACs per cycle
 F_HZ = 1e9 / CLK_NS
 
-plt.rcParams.update({"font.family": "serif", "font.size": 8, "axes.linewidth": 0.6,
+plt.rcParams.update({"font.family": "serif", "font.serif": ["STIXGeneral"], "mathtext.fontset": "stix", "font.size": 8, "axes.linewidth": 0.6,
                      "pdf.fonttype": 42, "axes.spines.top": False, "axes.spines.right": False})
 C_SP, C_DN = "#1f5fa8", "#b0413e"          # sparse / dense
 C_CLK, C_SEQ, C_COMB = "#4c72b0", "#dd8452", "#55a868"
@@ -304,7 +304,7 @@ open(os.path.join(TAB, "signoff.tex"), "w").write("\n".join(L) + "\n")
 
 # derate / crosstalk bound (scripts/si_sta.sh -> <run>/si_sta.json)
 L = [r"\begin{tabular}{lrrrrrr}", r"\hline",
-     r" & \multicolumn{4}{c}{Setup WS (ns), ss, 100\,$^\circ$C} & \multicolumn{2}{c}{Hold WS (ns), ff, $-40\,^\circ$C} \\",
+     r" & \multicolumn{4}{c}{Setup WS (ns)} & \multicolumn{2}{c}{Hold WS (ns)} \\",
      r"Design & nom. & OCV & SI & SI+OCV & OCV & SI+OCV \\", r"\hline"]
 for lbl, name in order + [("chip", "Full chip")]:
     fn = os.path.join(ROOT, "openlane", "runs", lbl + SFX, "si_sta.json")
@@ -391,15 +391,15 @@ fig.savefig(os.path.join(FIG, "arch.pdf"), bbox_inches="tight"); plt.close(fig)
 # Fig: PE microarchitecture, sparse vs dense (same layout: activations top, adder bottom)
 fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.7))
 for ax, sparse in zip(axs, (True, False)):
-    ax.set_xlim(-0.4, 10.4); ax.set_ylim(-1.3, 7.6); ax.axis("off")
+    ax.set_xlim(-0.5, 10.6); ax.set_ylim(-1.4, 7.6); ax.axis("off")
     ax.set_title("(a) 2:4 sparse PE: 2 multipliers" if sparse else "(b) Dense PE (baseline): 4 multipliers",
                  fontsize=8)
-    box(ax, 2.0, 6.2, 6.6, 0.95, "Activation reg.: 4×INT8 ($a_0..a_3$), byte-gated", fc="#dbe8f7", fs=6.2)
+    box(ax, 1.9, 6.2, 7.2, 0.95, "Activation register: 4×INT8 ($a_0..a_3$)", fc="#dbe8f7", fs=6.5)
     if sparse:
         wtxt = "Weight\nregister\n\n$w_0, w_1$\n(INT8)\n$idx_0, idx_1$\n(2-bit)"
         xs = [2.4, 5.7]
         for i, x in enumerate(xs):
-            box(ax, x, 4.3, 2.1, 1.1, f"4:1 mux\nsel=$idx_{i}$", fc="#fff3c4", fs=6.2)
+            box(ax, x, 4.25, 2.1, 1.2, f"4:1 mux\nsel = $idx_{i}$", fc="#fff3c4", fs=6.2)
             arrow(ax, x + 1.05, 6.2, x + 1.05, 5.4)
             box(ax, x, 2.6, 2.1, 0.9, f"× $w_{i}$", fc="#e3f1e0", fs=7)
             arrow(ax, x + 1.05, 4.3, x + 1.05, 3.5)
@@ -411,18 +411,18 @@ for ax, sparse in zip(axs, (True, False)):
             box(ax, x, 2.6, 1.35, 0.9, f"× $w_{i}$", fc="#e3f1e0", fs=7)
             arrow(ax, x + 0.675, 6.2, x + 0.675, 3.5)
         w = 1.35
-    box(ax, -0.3, 2.4, 1.8, 3.4, wtxt, fc="#f7e3d9", fs=6)
+    box(ax, -0.4, 2.3, 1.9, 3.6, wtxt, fc="#f7e3d9", fs=6)
     arrow(ax, 1.5, 3.05, xs[0], 3.05)
     if sparse:
         arrow(ax, 1.5, 4.8, xs[0], 4.8)
     for x in xs:
         arrow(ax, x + w / 2, 2.6, x + w / 2, 1.75)
-    box(ax, 2.0, 0.85, 6.6, 0.9, "Adder tree + $psum_{in}$ (32-bit)", fc="#fbe0e0", fs=6.5)
-    box(ax, 3.9, -1.2, 2.8, 0.8, "psum register", fc="#fbe0e0", fs=6.5)
+    box(ax, 1.9, 0.85, 7.2, 0.9, "Adder tree + $psum_{in}$ (32-bit)", fc="#fbe0e0", fs=6.5)
+    box(ax, 3.7, -1.25, 3.2, 0.9, "psum register", fc="#fbe0e0", fs=6.5)
     arrow(ax, 5.3, 0.85, 5.3, -0.4)
-    arrow(ax, 9.9, 1.3, 8.6, 1.3)
-    ax.text(9.95, 1.65, "$psum_{in}$\n(north)", fontsize=6, ha="right")
-    arrow(ax, 6.7, -0.8, 7.7, -0.8)
+    arrow(ax, 10.3, 1.3, 9.1, 1.3)
+    ax.text(10.35, 1.65, "$psum_{in}$\n(north)", fontsize=6, ha="right")
+    arrow(ax, 6.9, -0.8, 7.7, -0.8)
     ax.text(7.8, -0.8, "$psum_{out}$ (south)", fontsize=6, va="center")
 fig.savefig(os.path.join(FIG, "pe.pdf"), bbox_inches="tight"); plt.close(fig)
 
@@ -447,11 +447,11 @@ for i, (x, t) in enumerate(zip(xs2, bot)):
     box(ax, x, 1.9, bw2, 1.3, t, fc="#fff3c4" if "ECO" in t else ("#e3f1e0" if i >= 3 else "#dbe8f7"), fs=6.5)
     if i < len(bot) - 1:
         arrow(ax, x, 2.55, x - gap2, 2.55)
-ax.add_patch(FancyBboxPatch((0.1, -0.2), 20.75, 1.4, boxstyle="round,pad=0.02,rounding_size=0.1",
+ax.add_patch(FancyBboxPatch((0.1, -0.25), 20.75, 1.5, boxstyle="round,pad=0.02,rounding_size=0.1",
                             fc="#f6f6f6", ec="#888", lw=0.6, ls="--"))
-ax.text(10.5, 0.5, "Verification and power: Python golden model and RTL testbenches  |  gate-level and SDF "
-        "(slow-corner) simulation  |\nequivalence (EQY + bounded model checking)  |  OpenSTA power from "
-        "gate-level switching activity  |  crosstalk/OCV bound", ha="center", va="center", fontsize=6.3)
+ax.text(10.5, 0.5, "Verification and power: golden model + RTL testbenches; gate-level and SDF simulation;\n"
+        "equivalence (EQY + BMC); OpenSTA power from gate-level activity; OCV / crosstalk bound",
+        ha="center", va="center", fontsize=6.3)
 fig.savefig(os.path.join(FIG, "flow.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: routed layouts at the same scale (scripts/render_layout.py -> build/layout/<run>.png, 1 px = 1 um)
@@ -526,5 +526,20 @@ if labels:
     fig.legend(h, l_, loc="upper center", ncol=3, frameon=False, fontsize=7, bbox_to_anchor=(0.5, 1.08))
     axs[0].set_ylim(0, 1.15 * max(max(pw(l, "rand"), pw(l, "real") or 0) for l, _ in labels))
     fig.savefig(os.path.join(FIG, "power.pdf"), bbox_inches="tight"); plt.close(fig)
+
+# ---------------------------------------------------------------- table style
+# booktabs rules and centred columns (first column left) for every generated table
+for fn in glob.glob(os.path.join(TAB, "*.tex")):
+    t = open(fn).read()
+    t = re.sub(r"\\begin\{tabular\}\{l([lrc]*)\}", lambda mo: "\\begin{tabular}{l" + "c" * len(mo.group(1)) + "}", t)
+    t = re.sub(r"(&\s*)-(\d)", r"\1$-$\2", t)          # typographic minus for negative numbers
+    lines = t.rstrip("\n").split("\n")
+    idx = [i for i, l in enumerate(lines) if l.strip() == r"\hline"]
+    if idx:
+        lines[idx[0]] = r"\toprule"
+        lines[idx[-1]] = r"\bottomrule"
+        for i in idx[1:-1]:
+            lines[i] = r"\midrule"
+    open(fn, "w").write("\n".join(lines) + "\n")
 
 print(f"{len(macros)} macros, tables and figures written to {P}")
