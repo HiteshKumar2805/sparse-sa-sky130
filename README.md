@@ -51,7 +51,9 @@ expected outputs bit-exactly before power is reported.
 Full table: `results/ppa/summary.md` (regenerate with `python3 scripts/summarize.py`).
 Each compared pair uses one OpenLane configuration: the zero-skip pair and the chip use the final
 config (5.0% OCV derate, slack margins, no post-GRT repair; slack below includes the derate), the
-baseline and CG-only runs the earlier config (no derate; with it, see `<run>/si_sta.json`).
+baseline pair and CG-only run use the earlier config (derate written as integer 5, which evaluates to no
+derate; post-GRT repair; 0.05 ns margins). Slack in this table for those runs is OpenLane's own (no derate);
+the paper reports every run re-analyzed with the 5% derate (`<run>/si_sta.json`).
 
 | Variant | Logic area (um2) | Setup WS (ns) | Hold WS (ns) | Power, random (mW) | Power, real MLP (mW) |
 |---|---|---|---|---|---|
@@ -69,7 +71,7 @@ baseline and CG-only runs the earlier config (no derate; with it, see `<run>/si_
 | baseline (no gating) | -38.8% | -23.2% | -20.1% |
 | zero-skip clock gating | -34.8% | -13.1% | -10.5% |
 
-Worst static IR drop is below 1 mV on every variant. Remaining max-slew warnings (3-40 per array,
+Worst static IR drop from real-workload activity (PDNSim, tt, 1.8 V) is below 1 mV on every array; OpenLane's vectorless estimate (default activity) is 1.8-25.3 mV (worst: dense baseline, 1.4%) and 0.30 mV on the chip. Remaining max-slew warnings (3-40 per array,
 170 on the chip; at most 0.30 ns over the limit on the arrays and 0.64 ns on the chip, slow corner
 except one chip net at tt) are included in the slack; the `clk` input net, which a pad would drive,
 is up to 0.65 ns over.
@@ -293,8 +295,10 @@ Per-seed accuracy: `results/{accuracy,mnist}/equal_budget.json`.
 `python3 scripts/mult_activity.py` simulates the RTL (`tb/tb_power.v`) of the sparse and dense arrays,
 without and with zero-skip clock gating, on the real MLP vectors and counts bit transitions on every
 multiplier input and output from the VCD (`results/power/mult_activity.json`). Zero-skip cuts
-multiplier input transitions by about 27% (sparse 6,110 -> 4,474; dense 9,304 -> 6,867) and output
-transitions by about 32%; PE(0,0), fed straight from the input port, is unchanged.
+operand changes to zero from 391 to 25 (sparse) and 596 to 37 (dense), all remaining ones at PE(0,0),
+which is fed straight from the input port; operand bit transitions fall 28% (sparse 6,014 -> 4,334;
+dense 9,144 -> 6,630) and product bit transitions 34%, over the 72-cycle window (x/z changes excluded).
+Zero-delay RTL: glitches inside the multipliers are not counted.
 
 ## Power with real switching activity
 `scripts/power.sh <run dir> <label> <vector dir> [sparse|dense]`: gate-level simulation of the final

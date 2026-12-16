@@ -1,29 +1,57 @@
 {
-  "note": "Multiplier switching activity of the four laid-out array variants (RTL simulation). (bit transitions over the 64-vector window, real digits-MLP layer-1 workload)",
+  "note": "Multiplier switching activity of the four laid-out array variants (RTL simulation). (RTL, zero-delay, transitions inside the VCD window: the 64-vector stream of the real digits-MLP layer-1 workload)",
   "variants": {
     "sparse_base": {
       "multipliers": 32,
-      "multiplier_input_bit_transitions": 6110,
-      "multiplier_output_bit_transitions": 10686,
-      "pe00_input_bit_transitions": 320
+      "window_cycles": 72,
+      "multiplier_input_bit_transitions": 6014,
+      "multiplier_output_bit_transitions": 10540,
+      "input_bit_transitions_per_multiplier_cycle": 2.61,
+      "input_value_changes": 1657,
+      "input_changes_to_zero": 391,
+      "input_changes_from_zero": 409,
+      "input_changes_xz_excluded": 32,
+      "pe00_input_bit_transitions": 316,
+      "pe00_input_changes_to_zero": 25
     },
     "sparse_zscg": {
       "multipliers": 32,
-      "multiplier_input_bit_transitions": 4474,
-      "multiplier_output_bit_transitions": 7215,
-      "pe00_input_bit_transitions": 320
+      "window_cycles": 72,
+      "multiplier_input_bit_transitions": 4334,
+      "multiplier_output_bit_transitions": 6960,
+      "input_bit_transitions_per_multiplier_cycle": 1.881,
+      "input_value_changes": 1239,
+      "input_changes_to_zero": 25,
+      "input_changes_from_zero": 52,
+      "input_changes_xz_excluded": 36,
+      "pe00_input_bit_transitions": 316,
+      "pe00_input_changes_to_zero": 25
     },
     "dense_base": {
       "multipliers": 64,
-      "multiplier_input_bit_transitions": 9304,
-      "multiplier_output_bit_transitions": 10718,
-      "pe00_input_bit_transitions": 590
+      "window_cycles": 72,
+      "multiplier_input_bit_transitions": 9144,
+      "multiplier_output_bit_transitions": 10540,
+      "input_bit_transitions_per_multiplier_cycle": 1.984,
+      "input_value_changes": 2520,
+      "input_changes_to_zero": 596,
+      "input_changes_from_zero": 620,
+      "input_changes_xz_excluded": 64,
+      "pe00_input_bit_transitions": 584,
+      "pe00_input_changes_to_zero": 37
     },
     "dense_zscg": {
       "multipliers": 64,
-      "multiplier_input_bit_transitions": 6867,
-      "multiplier_output_bit_transitions": 7249,
-      "pe00_input_bit_transitions": 590
+      "window_cycles": 72,
+      "multiplier_input_bit_transitions": 6630,
+      "multiplier_output_bit_transitions": 6960,
+      "input_bit_transitions_per_multiplier_cycle": 1.439,
+      "input_value_changes": 1876,
+      "input_changes_to_zero": 37,
+      "input_changes_from_zero": 80,
+      "input_changes_xz_excluded": 70,
+      "pe00_input_bit_transitions": 584,
+      "pe00_input_changes_to_zero": 37
     }
   }
 }

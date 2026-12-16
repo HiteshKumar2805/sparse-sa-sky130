@@ -7,6 +7,10 @@ trained digits MLP, 64 test images, VCD only while the 64 vectors stream). It th
 transitions on every multiplier's activation operand (sparse: s0/s1, dense: g_mul[b].s) and product
 (sparse: m0/m1, dense: g_mul[b].m), i.e. the multiplier's input and output nets in the RTL.
 Weights are constant while the vectors stream, so the activation operand is the only changing input.
+Zero-delay RTL: counts are functional transitions on the operand and product nets, not glitches or
+transitions inside the multiplier gates (the gate-level power analysis covers those). Changes
+involving x/z are excluded. Besides bit transitions, operand value changes into and out of zero are
+counted: with zero-skip they should vanish except at PE(0,0), whose operand comes from the input port.
 Output: results/power/mult_activity.json
 """
 import json
@@ -28,9 +32,15 @@ SRC = {
 }
 
 
-def vcd_toggles(path):
-    """Bit transitions per variable (after the initial dump), keyed by full hierarchical name."""
-    ids, scope, prev, tog = {}, [], {}, {}
+def vcd_activity(path, want):
+    """Per-variable activity after the initial dump, for variables whose full name matches `want`.
+
+    Returns {name: {"bits": bit transitions, "words": value changes, "to_zero": changes to 0,
+    "from_zero": changes from 0, "xz": changes involving x/z (not counted in bits/words)}} and the
+    number of rising edges of the dut clock inside the dumped window.
+    """
+    ids, scope, prev, act = {}, [], {}, {}
+    clk_code, clk_rises = None, 0
     in_defs, started = True, False
     with open(path) as f:
         for line in f:
@@ -43,10 +53,14 @@ def vcd_toggles(path):
                 elif t[0] == "$upscope":
                     scope.pop()
                 elif t[0] == "$var":
-                    width, code, name = int(t[2]), t[3], t[4]
-                    ids.setdefault(code, []).append(".".join(scope + [name]))
+                    code, name = t[3], ".".join(scope + [t[4]])
+                    if clk_code is None and len(scope) == 2 and t[4] == "clk":
+                        clk_code = code
+                    if want(name):
+                        ids.setdefault(code, []).append(name)
                 elif t[0] == "$enddefinitions":
                     in_defs = False
+                    ids_or_clk = set(ids) | {clk_code}
                 continue
             if t[0].startswith("#"):
                 if int(t[0][1:]) > 0:
@@ -60,19 +74,31 @@ def vcd_toggles(path):
                 val, code = t[0][0], t[0][1:]
             else:
                 continue
-            if code not in ids:
+            if code not in ids_or_clk:
                 continue
             old = prev.get(code)
-            if old is not None and started:
-                w = max(len(old), len(val))
-                a, b = old.rjust(w, "0"), val.rjust(w, "0")
-                tog[code] = tog.get(code, 0) + sum(1 for x, y in zip(a, b) if x != y)
             prev[code] = val
-    out = {}
-    for code, names in ids.items():
-        for n in names:
-            out[n] = tog.get(code, 0)
-    return out
+            if old is None or not started or old == val:
+                continue
+            if code == clk_code:
+                clk_rises += (old == "0" and val == "1")
+                continue
+            a = act.setdefault(code, {"bits": 0, "words": 0, "to_zero": 0, "from_zero": 0, "xz": 0})
+            if any(c in "xzXZ" for c in old + val):
+                a["xz"] += 1
+                continue
+            w = max(len(old), len(val))
+            o, n = old.rjust(w, "0"), val.rjust(w, "0")
+            a["bits"] += sum(1 for x, y in zip(o, n) if x != y)
+            a["words"] += 1
+            a["to_zero"] += int(n, 2) == 0
+            a["from_zero"] += int(o, 2) == 0
+    zero = {"bits": 0, "words": 0, "to_zero": 0, "from_zero": 0, "xz": 0}
+    return {n: act.get(c, zero) for c, names in ids.items() for n in names}, clk_rises
+
+
+def total(d, key):
+    return sum(v[key] for v in d.values())
 
 
 def main():
@@ -89,25 +115,35 @@ def main():
                               [os.path.join(ROOT, f) for f in SRC[kind]] + [os.path.join(ROOT, "tb", "tb_power.v")])
         log = subprocess.run(["vvp", "-n", "sim.vvp", "+vcd=act.vcd"], cwd=d, capture_output=True, text=True).stdout
         assert "PASS" in log, f"{name}: outputs do not match\n{log}"
-        tg = vcd_toggles(os.path.join(d, "act.vcd"))
         if kind == "sparse":
-            ins = {k: v for k, v in tg.items() if re.search(r"\.s[01]$", k)}
-            outs = {k: v for k, v in tg.items() if re.search(r"\.m[01]$", k)}
+            is_in, is_out = re.compile(r"\.s[01]$"), re.compile(r"\.m[01]$")
         else:
-            ins = {k: v for k, v in tg.items() if re.search(r"g_mul\[\d\]\.s$", k)}
-            outs = {k: v for k, v in tg.items() if re.search(r"g_mul\[\d\]\.m$", k)}
-        pe00_in = sum(v for k, v in ins.items() if re.search(r"(g_row\[0\]\.g_col\[0\]|pe_0_0|r0.*c0)", k))
+            is_in, is_out = re.compile(r"g_mul\[\d\]\.s$"), re.compile(r"g_mul\[\d\]\.m$")
+        act, cycles = vcd_activity(os.path.join(d, "act.vcd"), lambda n: bool(is_in.search(n) or is_out.search(n)))
+        ins = {k: v for k, v in act.items() if is_in.search(k)}
+        outs = {k: v for k, v in act.items() if is_out.search(k)}
+        pe00 = re.compile(r"g_row\[0\]\.g_col\[0\]\.")
+        assert sum(1 for k in ins if pe00.search(k)) == len(ins) // 16, "PE(0,0) scope not found"
+        ins00 = {k: v for k, v in ins.items() if pe00.search(k)}
+        nm = len(ins)
         res[name] = {
-            "multipliers": len(ins),
-            "multiplier_input_bit_transitions": sum(ins.values()),
-            "multiplier_output_bit_transitions": sum(outs.values()),
-            "pe00_input_bit_transitions": pe00_in,
+            "multipliers": nm,
+            "window_cycles": cycles,
+            "multiplier_input_bit_transitions": total(ins, "bits"),
+            "multiplier_output_bit_transitions": total(outs, "bits"),
+            "input_bit_transitions_per_multiplier_cycle": round(total(ins, "bits") / (nm * cycles), 3),
+            "input_value_changes": total(ins, "words"),
+            "input_changes_to_zero": total(ins, "to_zero"),
+            "input_changes_from_zero": total(ins, "from_zero"),
+            "input_changes_xz_excluded": total(ins, "xz"),
+            "pe00_input_bit_transitions": total(ins00, "bits"),
+            "pe00_input_changes_to_zero": total(ins00, "to_zero"),
         }
         print(name, res[name])
     out = os.path.join(ROOT, "results", "power", "mult_activity.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    json.dump({"note": __doc__.strip().splitlines()[0] + " (bit transitions over the 64-vector window, "
-                       "real digits-MLP layer-1 workload)", "variants": res}, open(out, "w"), indent=2)
+    json.dump({"note": __doc__.strip().splitlines()[0] + " (RTL, zero-delay, transitions inside the "
+                       "VCD window: the 64-vector stream of the real digits-MLP layer-1 workload)", "variants": res}, open(out, "w"), indent=2)
     print("->", out)
 
 
