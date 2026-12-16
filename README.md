@@ -33,6 +33,8 @@ same feature level comes from the 2:4 structure. Results: [Results](#results).
    MNIST dense vs 2:4 on both arrays: `python3 model/mnist_hw_compare.py`, then `scripts/power.sh`;
    gate-level chip energy: `scripts/chip_power.sh openlane/runs/chip_e build/chip_infer`
 8. Paper: `make paper` (figures, tables and numbers from `results/`, then `paper/main.pdf`)
+   The layout figure needs the routed layouts rendered first (KLayout, in the OpenLane nix-shell):
+   `for r in sparse_zscg_e dense_zscg_e chip_e; do klayout -zz -r scripts/render_layout.py -rd gds=$(ls openlane/runs/$r/final/gds/*.gds) -rd out=build/layout/$r.png -rd px=1000 -rd "bbox=$(python3 -c "import json;print(json.load(open('openlane/runs/$r/final/metrics.json'))['design__die__bbox'])")"; done`
 
 ## Results
 
