@@ -321,6 +321,15 @@ which is fed straight from the input port; operand bit transitions fall 28% (spa
 dense 9,144 -> 6,630) and product bit transitions 34%, over the 72-cycle window (x/z changes excluded).
 Zero-delay RTL: glitches inside the multipliers are not counted.
 
+## Flow-configuration effect
+The dense ZS+CG RTL was also laid out with the earlier configuration (`openlane/runs/dense_zscg_e_noderate`,
+DRC/LVS/antenna clean). `python3 scripts/flow_effect.py` (after `scripts/power.sh openlane/runs/dense_zscg_e_noderate
+dense_zscg_earlycfg_real results/accuracy/real_vectors dense`) compares it with dense_base_e and dense_zscg_e on
+the real workload (`results/power/flow_effect.json`): 13.90 mW (dense base) -> 9.77 mW (dense ZS+CG, same
+earlier configuration) -> 9.51 mW (dense ZS+CG, final configuration). Zero-skip clock gating itself saves
+29.7%; the final configuration lowers power a further 2.7% and logic area 5.7% (313,970 -> 295,995 um2).
+No earlier-configuration sparse ZS+CG layout exists.
+
 ## Power with real switching activity
 `scripts/power.sh <run dir> <label> <vector dir> [sparse|dense]`: gate-level simulation of the final
 netlist with the sky130 cell models (`tb/tb_power.v`, `-DDENSE` for the dense top), output check,

@@ -1,0 +1,33 @@
+{
+  "dense_base (earlier config)": {
+    "run": "dense_base_e",
+    "logic_area_um2": 372411,
+    "n_icg": 0,
+    "power_real_mW": 13.9,
+    "clock_mW": 3.78,
+    "sequential_mW": 3.45,
+    "combinational_mW": 6.71
+  },
+  "dense_zscg (earlier config)": {
+    "run": "dense_zscg_e_noderate",
+    "logic_area_um2": 313970,
+    "n_icg": 128,
+    "power_real_mW": 9.77,
+    "clock_mW": 3.24,
+    "sequential_mW": 2.03,
+    "combinational_mW": 4.5
+  },
+  "dense_zscg (final config)": {
+    "run": "dense_zscg_e",
+    "logic_area_um2": 295995,
+    "n_icg": 128,
+    "power_real_mW": 9.51,
+    "clock_mW": 3.23,
+    "sequential_mW": 2.0,
+    "combinational_mW": 4.28
+  },
+  "zscg_saving_same_config_pct": 29.7,
+  "zscg_saving_cross_config_pct": 31.6,
+  "flow_change_on_zscg_power_pct": -2.7,
+  "flow_change_on_zscg_area_pct": -5.7
+}

@@ -246,30 +246,27 @@ if os.path.exists(ver_f):
         nm = [names[k] for k in sdf]
         lst = nm[0] if len(nm) == 1 else ", ".join(nm[:-1]) + " and " + nm[-1]
         m("SdfStatement", f"this holds for the {lst} (cell delays of the "
-          f"ss, 100\\,$^\\circ$C, 1.60\\,V corner only; interconnect delays are not annotated "
-          f"because the simulator cannot read them, and there is no fast-corner simulation, so "
-          f"hold is checked by STA alone).")
+          f"ss, 100\\,$^\\circ$C, 1.60\\,V corner only, without interconnect delays; hold is "
+          f"checked by STA alone).")
     eq = ver.get("eqy", {}).get("sparse_zscg")
     sec = ver.get("sec", {}).get("sparse_zscg")
     if eq:
         nf = sum(v for k, v in eq["counts"].items() if k.startswith("FAIL"))
         nt = sum(v for k, v in eq["counts"].items() if k.startswith("TIMEOUT"))
-        s = (f"this was run for the sparse array only (not for the dense array or the full chip). "
-             f"{eq['proved']:,} of {eq['partitions']:,} partitions "
-             f"({100 * eq['proved'] / eq['partitions']:.1f}\\%) are proven equivalent by "
-             f"partitioned combinational and inductive checking, so equivalence is not proven "
-             f"for the whole design: {nf} partitions fail because synthesis removed upper "
-             f"accumulator and output-bus registers as pure sign extension, which name-matched "
-             f"cut points cannot model, and {nt} (one accumulator adder) exceed the time limit")
+        s = (f"run for the sparse ZS+CG array only (not the dense array or the chip). (a)~Partitioned "
+             f"check: {eq['proved']:,} of {eq['partitions']:,} partitions "
+             f"({100 * eq['proved'] / eq['partitions']:.1f}\\%) are proven by combinational and inductive "
+             f"checks; {nf} fail because synthesis removed sign-extension registers that name-matched cut "
+             f"points cannot model, and {nt} (one accumulator adder) time out, so whole-design "
+             f"equivalence is not proven")
         if sec and sec.get("bmc_frames"):
-            s += (f". A whole-design sequential miter of RTL and netlist ({sec['latches']:,} state "
-                  f"elements after the clock-gate modelling transform), started from an all-zero "
-                  f"state with all {sec['inputs']} inputs, reset included, unconstrained and every "
-                  f"output compared each cycle, has no counterexample within {sec['bmc_frames']} "
-                  f"cycles, where the {round(sec['seconds'] / 60)}-minute limit of the bounded check "
-                  f"stopped it. This is shallow, since loading all 16 weights alone takes 16 cycles, "
-                  f"and is not an unbounded proof; the remaining evidence is the bit-exact gate-level "
-                  f"simulations.")
+            s += (f". (b)~Bounded check: a sequential miter of RTL and netlist ({sec['latches']:,} state "
+                  f"elements), from an all-zero state with all {sec['inputs']} inputs (reset included) "
+                  f"unconstrained and every output compared each cycle, has no counterexample in the first "
+                  f"{sec['bmc_frames']} cycles, where its {round(sec['seconds'] / 60)}-minute limit stopped it. "
+                  f"A complete tile needs about 40 cycles (16 weight loads, 16 input beats, 7 pipeline), so "
+                  f"this covers only reset and partial weight loading; complete computations are covered "
+                  f"only by the bit-exact gate-level simulations.")
         else:
             s += "; these are covered by the bit-exact gate-level simulations."
         m("SecStatement", s)
@@ -569,37 +566,37 @@ fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.45))
 for ax, sparse in zip(axs, (True, False)):
     ax.set_xlim(-0.5, 10.6); ax.set_ylim(-1.4, 7.6); ax.axis("off")
     ax.set_title("(a) 2:4 sparse PE: 2 multipliers" if sparse else "(b) Dense PE (baseline): 4 multipliers",
-                 fontsize=8)
-    box(ax, 1.9, 6.2, 7.2, 0.95, "Activation register: 4×INT8 ($a_0..a_3$)", fc="#dbe8f7", fs=6.5)
+                 fontsize=10.5)
+    box(ax, 1.9, 6.2, 7.2, 0.95, "Activations: 4×INT8 ($a_0..a_3$)", fc="#dbe8f7", fs=9)
     if sparse:
-        wtxt = "Weight\nregister\n\n$w_0, w_1$\n(INT8)\n$idx_0, idx_1$\n(2-bit)"
+        wtxt = "Weights\n$w_{0,1}$\n(INT8)\n$idx_{0,1}$\n(2-bit)"
         xs = [2.4, 5.7]
         for i, x in enumerate(xs):
-            box(ax, x, 4.25, 2.1, 1.2, f"4:1 mux\nsel = $idx_{i}$", fc="#fff3c4", fs=6.2)
+            box(ax, x, 4.25, 2.1, 1.2, f"mux $idx_{i}$", fc="#fff3c4", fs=9)
             arrow(ax, x + 1.05, 6.2, x + 1.05, 5.4)
-            box(ax, x, 2.6, 2.1, 0.9, f"× $w_{i}$", fc="#e3f1e0", fs=7)
+            box(ax, x, 2.6, 2.1, 0.9, f"× $w_{i}$", fc="#e3f1e0", fs=9.5)
             arrow(ax, x + 1.05, 4.3, x + 1.05, 3.5)
         w = 2.1
     else:
-        wtxt = "Weight\nregister\n\n$w_0..w_3$\n(INT8)"
+        wtxt = "Weights\n\n$w_{0..3}$\n(INT8)"
         xs = [2.0, 3.75, 5.5, 7.25]
         for i, x in enumerate(xs):
-            box(ax, x, 2.6, 1.35, 0.9, f"× $w_{i}$", fc="#e3f1e0", fs=7)
+            box(ax, x, 2.6, 1.35, 0.9, f"× $w_{i}$", fc="#e3f1e0", fs=9.5)
             arrow(ax, x + 0.675, 6.2, x + 0.675, 3.5)
         w = 1.35
-    box(ax, -0.4, 2.3, 1.9, 3.6, wtxt, fc="#f7e3d9", fs=6)
+    box(ax, -0.4, 1.95, 1.9, 4.1, wtxt, fc="#f7e3d9", fs=8)
     arrow(ax, 1.5, 3.05, xs[0], 3.05)
     if sparse:
         arrow(ax, 1.5, 4.8, xs[0], 4.8)
     for x in xs:
         arrow(ax, x + w / 2, 2.6, x + w / 2, 1.75)
-    box(ax, 1.9, 0.85, 7.2, 0.9, "Adder tree + $psum_{in}$ (32-bit)", fc="#fbe0e0", fs=6.5)
-    box(ax, 3.7, -1.25, 3.2, 0.9, "psum register", fc="#fbe0e0", fs=6.5)
+    box(ax, 1.9, 0.85, 7.2, 0.9, "Adder tree + $psum_{in}$ (32-bit)", fc="#fbe0e0", fs=9)
+    box(ax, 3.7, -1.25, 3.2, 0.9, "psum register", fc="#fbe0e0", fs=9)
     arrow(ax, 5.3, 0.85, 5.3, -0.4)
     arrow(ax, 10.3, 1.3, 9.1, 1.3)
-    ax.text(10.35, 1.65, "$psum_{in}$\n(north)", fontsize=6, ha="right")
+    ax.text(10.35, 1.65, "$psum_{in}$\n(north)", fontsize=8.5, ha="right")
     arrow(ax, 6.9, -0.8, 7.7, -0.8)
-    ax.text(7.8, -0.8, "$psum_{out}$ (south)", fontsize=6, va="center")
+    ax.text(7.8, -0.8, "$psum_{out}$\n(south)", fontsize=8.5, va="center")
 fig.savefig(os.path.join(FIG, "pe.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: implementation flow (OpenLane 2 steps + verification and power around it)
@@ -631,7 +628,7 @@ ax.text(10.5, 0.5, "Verification and power: golden model + RTL testbenches; gate
 fig.savefig(os.path.join(FIG, "flow.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: routed layouts at the same scale (scripts/render_layout.py -> build/layout/<run>.png, 1 px = 1 um)
-LAYIMG = [("sparse_zscg", "(a) 2:4 sparse array, ZS+CG"), ("dense_zscg", "(b) Dense array, ZS+CG"),
+LAYIMG = [("sparse_zscg", "(a) 2:4 sparse, ZS+CG"), ("dense_zscg", "(b) Dense, ZS+CG"),
           ("chip", "(c) Full chip (NPU)")]
 imgs = []
 for lbl, title in LAYIMG:
@@ -647,16 +644,16 @@ if len(imgs) == 3:
     for ax, (im, title, w, h) in zip(axs, imgs):
         ax.imshow(im, extent=(0, w, 0, h), interpolation="lanczos")
         ax.set_xlim(0, w); ax.set_ylim(0, H)
-        ax.set_title(f"{title}\n{w / 1e3:.2f} × {h / 1e3:.2f} mm", fontsize=7)
+        ax.set_title(f"{title}\n{w / 1e3:.2f} × {h / 1e3:.2f} mm", fontsize=10.5)
         ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values():
             sp.set_visible(False)
     axs[0].plot([20, 220], [H - 60, H - 60], color="k", lw=1.5)
-    axs[0].text(120, H - 40, "200 $\\mu$m", ha="center", fontsize=6)
+    axs[0].text(120, H - 40, "200 $\\mu$m", ha="center", fontsize=9)
     from matplotlib.patches import Patch
     cols = [("met1", "#2e86de"), ("met2", "#e74c3c"), ("met3", "#27ae60"), ("met4", "#f39c12"), ("met5", "#8e44ad")]
     fig.legend(handles=[Patch(color=c, label=n) for n, c in cols], loc="lower center", ncol=5, frameon=False,
-               fontsize=6.5, bbox_to_anchor=(0.5, -0.03))
+               fontsize=9.5, bbox_to_anchor=(0.5, -0.05))
     fig.subplots_adjust(wspace=0.04)
     fig.savefig(os.path.join(FIG, "layout.pdf"), bbox_inches="tight", dpi=300); plt.close(fig)
 
@@ -685,7 +682,7 @@ if labels:
 labels = [(l, n) for l, n in [("sparse_base", "Sp\nbase"), ("sparse_cg", "Sp\nCG"), ("sparse_zscg", "Sp\nZS+CG"),
                               ("dense_base", "Dn\nbase"), ("dense_zscg", "Dn\nZS+CG")] if pw(l, "rand")]
 if labels:
-    fig, axs = plt.subplots(1, 2, figsize=(3.5, 1.6), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(3.5, 1.7), sharey=True)
     for ax, (wl, title) in zip(axs, (("rand", "(a) Random 2:4"), ("real", "(b) MLP layer 1"))):
         xs = list(range(len(labels)))
         c = [pw(l, wl, "clock") or 0 for l, _ in labels]
@@ -696,12 +693,12 @@ if labels:
         ax.bar(xs, k, 0.6, bottom=[a + b for a, b in zip(c, s)], color=C_COMB, label="combinational")
         for x, l in zip(xs, labels):
             t = pw(l[0], wl)
-            ax.text(x, t + 0.25, f"{t:.1f}", ha="center", fontsize=5.5)
-        ax.set_xticks(xs); ax.set_xticklabels([n for _, n in labels], fontsize=5); ax.set_title(title, fontsize=6.5)
-        ax.tick_params(axis="y", labelsize=6)
-    axs[0].set_ylabel("Power (mW)", fontsize=6.5)
+            ax.text(x, t + 0.25, f"{t:.1f}", ha="center", fontsize=6.5)
+        ax.set_xticks(xs); ax.set_xticklabels([n for _, n in labels], fontsize=6); ax.set_title(title, fontsize=7.5)
+        ax.tick_params(axis="y", labelsize=7)
+    axs[0].set_ylabel("Power (mW)", fontsize=7.5)
     h, l_ = axs[0].get_legend_handles_labels()
-    fig.legend(h, l_, loc="upper center", ncol=3, frameon=False, fontsize=6, bbox_to_anchor=(0.5, 1.1))
+    fig.legend(h, l_, loc="upper center", ncol=3, frameon=False, fontsize=7, bbox_to_anchor=(0.5, 1.1))
     axs[0].set_ylim(0, 1.15 * max(max(pw(l, "rand"), pw(l, "real") or 0) for l, _ in labels))
     fig.savefig(os.path.join(FIG, "power.pdf"), bbox_inches="tight"); plt.close(fig)
 
