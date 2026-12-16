@@ -11,6 +11,7 @@
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage[hidelinks]{hyperref}
 
 \renewcommand{\labelitemi}{$\bullet$}
@@ -31,17 +32,13 @@
 4$\times$4 INT8 Weight-Stationary Systolic Arrays}
 
 \ifdefined\usingieee
-\author{\IEEEauthorblockN{Dr. C. Ramesh Kumar}
-\IEEEauthorblockA{\textit{Dept. of Electronics and Communication Engg.}\\\textit{Panimalar Engineering College}\\Chennai, Tamil Nadu, India\\drcramesh@panimalar.ac.in}
-\and
-\IEEEauthorblockN{Hitesh Kumar S}
-\IEEEauthorblockA{\textit{Dept. of Electronics and Communication Engg.}\\\textit{Panimalar Engineering College}\\Chennai, Tamil Nadu, India\\hiteshkumars2805@gmail.com}
-\and
-\IEEEauthorblockN{Gokulakrishnan D}
-\IEEEauthorblockA{\textit{Dept. of Electronics and Communication Engg.}\\\textit{Panimalar Engineering College}\\Chennai, Tamil Nadu, India\\d.gokulakrishnan14@gmail.com}
-\and
-\IEEEauthorblockN{Kameshwaran S}
-\IEEEauthorblockA{\textit{Dept. of Electronics and Communication Engg.}\\\textit{Panimalar Engineering College}\\Chennai, Tamil Nadu, India\\kameshselvam06@gmail.com}}
+% authors in a 2x2 grid: two equal-width centred columns, so both rows line up
+\author{\begin{tabular}{@{}>{\centering\arraybackslash}p{0.45\textwidth}>{\centering\arraybackslash}p{0.45\textwidth}@{}}
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Dr. C. Ramesh Kumar}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ drcramesh@panimalar.ac.in\end{tabular} &
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Hitesh Kumar S}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ hiteshkumars2805@gmail.com\end{tabular} \tabularnewline\noalign{\vspace{12pt}}
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Gokulakrishnan D}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ d.gokulakrishnan14@gmail.com\end{tabular} &
+\begin{tabular}[t]{@{}c@{}}{\fontsize{11}{14}\selectfont Kameshwaran S}\\ \textit{Dept. of Electronics and Communication Engg.}\\ \textit{Panimalar Engineering College}\\ Chennai, Tamil Nadu, India\\ kameshselvam06@gmail.com\end{tabular}
+\end{tabular}}
 \else
 \author{Dr. C. Ramesh Kumar, Hitesh Kumar S, Gokulakrishnan D, Kameshwaran S\\Dept. of Electronics and Communication Engg., Panimalar Engineering College, Chennai, India}
 \date{}
