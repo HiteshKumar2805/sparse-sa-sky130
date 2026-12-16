@@ -1,0 +1,29 @@
+{
+  "note": "Multiplier switching activity of the four laid-out array variants (RTL simulation). (bit transitions over the 64-vector window, real digits-MLP layer-1 workload)",
+  "variants": {
+    "sparse_base": {
+      "multipliers": 32,
+      "multiplier_input_bit_transitions": 6110,
+      "multiplier_output_bit_transitions": 10686,
+      "pe00_input_bit_transitions": 320
+    },
+    "sparse_zscg": {
+      "multipliers": 32,
+      "multiplier_input_bit_transitions": 4474,
+      "multiplier_output_bit_transitions": 7215,
+      "pe00_input_bit_transitions": 320
+    },
+    "dense_base": {
+      "multipliers": 64,
+      "multiplier_input_bit_transitions": 9304,
+      "multiplier_output_bit_transitions": 10718,
+      "pe00_input_bit_transitions": 590
+    },
+    "dense_zscg": {
+      "multipliers": 64,
+      "multiplier_input_bit_transitions": 6867,
+      "multiplier_output_bit_transitions": 7249,
+      "pe00_input_bit_transitions": 590
+    }
+  }
+}

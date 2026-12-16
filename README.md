@@ -278,6 +278,24 @@ Per-seed accuracy: `results/{accuracy,mnist}/equal_budget.json`.
 - Formal equivalence of the routed netlist is partitioned (98.8% proven) plus bounded sequential
   checking, not a complete unbounded proof.
 
+## Tool and PDK versions
+| Tool | Version |
+|---|---|
+| OpenLane 2 | 2.3.10 (nix-shell) |
+| OpenROAD / OpenSTA | OpenROAD edf00dff, OpenSTA 2.6.0 (bundled with OpenLane) |
+| Yosys (OpenLane flow) | 0.46 |
+| Magic / Netgen / KLayout | 8.3.489 / 1.5.278 / 0.29.4 |
+| SKY130 PDK (volare) | sky130A, 0fe599b2afb6708d281543108caf8310912f54af, `sky130_fd_sc_hd` |
+| Host simulation / synthesis sweep | Icarus Verilog 13.0, Yosys 0.67 |
+| Python (accuracy) | Python 3.14, NumPy 2.5.4, scikit-learn 1.9.1 (nix-shell) |
+
+## Multiplier switching activity
+`python3 scripts/mult_activity.py` simulates the RTL (`tb/tb_power.v`) of the sparse and dense arrays,
+without and with zero-skip clock gating, on the real MLP vectors and counts bit transitions on every
+multiplier input and output from the VCD (`results/power/mult_activity.json`). Zero-skip cuts
+multiplier input transitions by about 27% (sparse 6,110 -> 4,474; dense 9,304 -> 6,867) and output
+transitions by about 32%; PE(0,0), fed straight from the input port, is unchanged.
+
 ## Power with real switching activity
 `scripts/power.sh <run dir> <label> <vector dir> [sparse|dense]`: gate-level simulation of the final
 netlist with the sky130 cell models (`tb/tb_power.v`, `-DDENSE` for the dense top), output check,

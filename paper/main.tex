@@ -189,7 +189,7 @@ the work of four. The encoder keeps the two largest-magnitude weights of each gr
 distinct ascending positions (zero values if fewer survive). Throughput is counted in
 \emph{dense-equivalent} MACs, including products with pruned weights: both arrays deliver
 $K \times N = 64$ per cycle, i.e.\ $2 \times 64 \times 40\,\mathrm{MHz} = \GopsEff$~GOPS with one MAC
-counted as two operations, although the sparse array performs only 32 multiplications per cycle. The arrays are not functionally
+counted as two operations. Physically the sparse array performs 32 multiplications per cycle (the useful MACs of a 2:4 layer) and the dense array 64, half by pruned zero weights. The arrays are not functionally
 identical: each sparse PE selects only two of its four activations, so it runs only 2:4 layers.
 A dense layer would have to be split into two 2:4 weight matrices run as two passes, at half
 throughput. The comparison is therefore the cost of executing 2:4 workloads, not of general
@@ -200,7 +200,7 @@ digits hidden activations, \MnZeroInput\% of MNIST pixels). With \texttt{ZERO\_S
 travels with every activation byte. Each activation byte register loads only when its enable,
 $\mathit{valid} \wedge \neg\mathit{zero}$, is high, so for a zero byte it keeps the previous value.
 Multipliers take their operands from these held registers (in the previous PE or the input
-skew), so their inputs do not change and they do not switch; the product is then forced to zero
+skew), so their inputs do not change during a zero beat; the product is then forced to zero
 after the multiplier for correctness. The one exception is PE$_{0,0}$, whose operands come
 straight from the input port. Zero-skip thus suppresses
 datapath switching, while clock gating suppresses register clocking: with \texttt{CLOCK\_GATE},
@@ -246,7 +246,7 @@ dense-equivalent MACs. All power figures are estimates from simulated activity, 
 \section{Results}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.66\textwidth]{figs/layout.pdf}
+\includegraphics[width=0.62\textwidth]{figs/layout.pdf}
 \caption{Routed layouts at the same scale; dimensions are die (not core) sizes (met4/met5 carry the
 power grid). Die area follows from the logic area and the common 35\% core utilization target:
 the 2:4 die is \DieRed\% smaller (\DieSp\ vs.\ \DieDn~mm$^2$), while the logic-cell area
@@ -291,11 +291,11 @@ zero-skip clock gating and \PwRedZsReal\% less with it (\PwRedBaseRand\% and \Pw
 random data). Power falls less than area because clock-tree and register power, a large share
 of the total (Fig.~\ref{fig:power}), does not shrink with the multipliers. Zero-skip clock gating saves
 \ZsSaveSpReal\% on the sparse array and \ZsSaveDnReal\% on the dense one, whose four
-multipliers per PE all stop toggling on zero activations; clock gating alone saves only
+multipliers per PE all hold their inputs on zero activations; clock gating alone saves only
 \ZsSaveSpCgOnlyReal\%. In the routed zero-skip sparse netlist, 1\,540 of 1\,547 flip-flops are
 clocked through the 128 clock gates (the other 7 carry the valid pipeline), and adding zero-skip
 to clock gating lowers combinational power from 4.99 to 3.60~mW (Fig.~\ref{fig:power}), consistent
-with multipliers that no longer switch on zero activations. The best array needs \EpmSpZsReal~pJ per dense-equivalent MAC
+with fewer multiplier transitions. In RTL simulation of the same workload, zero-skip cuts multiplier input bit transitions from 6\,110 to 4\,474 (sparse, 32 multipliers) and 9\,304 to 6\,867 (dense, 64), about 27\% (outputs 32\%; PE$_{0,0}$ unchanged): switching is reduced, not eliminated, as inputs still change when the next nonzero value arrives. The best array needs \EpmSpZsReal~pJ per dense-equivalent MAC
 (\TopsSpZsReal~TOPS/W), a peak figure for continuous streaming.
 
 \emph{Glitch power.} Re-simulating the base pair with typical-corner cell delays from SDF
@@ -455,7 +455,7 @@ simpler PE and a smaller power gain, consistent with the large clock and registe
 this array does not.
 
 \section{Discussion and Limitations}
-A PE in which multipliers dominate, e.g.\ with wider operands, would save more power. Limitations: no silicon was fabricated; power is estimated at the typical corner, mostly
+Limitations: no silicon was fabricated; power is estimated at the typical corner, mostly
 from zero-delay activity; crosstalk is only estimated; the open-source checks are not foundry
 signoff, with slew and fanout warnings remaining; and there is no scan or pad ring. Equivalence checking covers only the sparse array
 (\EqyProved\% of partitions proven, the rest by bounded checking and simulation). The accuracy
@@ -463,9 +463,8 @@ study uses two small MLPs, and power and timing were evaluated at one array size
 
 \section{Conclusion}
 A 4$\times$4 INT8 systolic array with 2:4 structured sparsity and a dense baseline were taken
-from RTL to routed GDS in SKY130 with an open-source flow and checked with multi-corner
-timing, open-source physical verification and gate-level simulation. Comparing pairs built with
-identical flow settings at equal throughput on 2:4 workloads, the sparse array without zero-skip clock gating
+from RTL to routed GDS in SKY130 with an open-source flow. Comparing pairs built with
+identical flow settings at equal dense-equivalent throughput on 2:4 workloads, the sparse array without zero-skip clock gating
 uses \AreaRedBase\% less logic area and \PwRedBaseReal\% less estimated power (\PsdfRedBase\% with
 glitch power); with zero-skip clock gating on both arrays the savings are \AreaRedZs\% and
 \PwRedZsReal\%, and synthesis keeps the area saving at \ScalRedSixteen--\ScalRedFour\% up to
