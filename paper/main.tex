@@ -75,9 +75,10 @@ processing elements use two multipliers and 4:1 operand selectors is compared wi
 baseline of equal dataflow, interface, latency and throughput on 2:4 workloads. Both are taken
 from RTL to routed GDS in SKY130 with the open-source OpenLane~2 flow at \ClkMHz~MHz and checked
 with nine-corner static timing, DRC, LVS, antenna and IR-drop analysis and timing-annotated
-gate-level simulation. With identical flow settings, the 2:4 array uses \AreaRedBase{} percent less
-logic area and \PwRedBaseReal{} percent less power on a real network workload (\PsdfRedBase{} percent with
-glitch-aware activity); synthesis up to 16-by-16 keeps the area saving at
+gate-level simulation. With identical flow settings and without zero-skip clock gating, the 2:4
+array uses \AreaRedBase{} percent less logic area and \PwRedBaseReal{} percent less power on a real
+network workload (\PsdfRedBase{} percent with glitch-aware activity); with zero-skip clock gating on
+both arrays the savings are \AreaRedZs{} and \PwRedZsReal{} percent. Synthesis up to 16-by-16 keeps the area saving at
 \ScalRedSixteen{} to \ScalRedFour{} percent. With fine-tuning, the 2:4 INT8 MNIST network is
 \EqMnGap~points less accurate than a dense network trained with the same epoch budget. On a
 full-chip layout, complete 2:4 networks reproduce the integer reference bit-exactly in
@@ -153,7 +154,7 @@ S2TA~\cite{liu2022s2ta} & 16\,nm & INT8 & systolic tensor array & DBB weights + 
 \parbox{0.98\textwidth}{$^a$\,Iso-throughput, over a scalar-PE systolic array; includes the
 tensor-PE gain (2.08$\times$ / 1.36$\times$ for the dense tensor array alone).
 $^b$\,Speedup and energy over a systolic array with zero-value clock gating, including activation sparsity.
-$^c$\,Power for STA and this work; energy per inference for S2TA (the metrics are not identical).}}
+$^c$\,Power for STA and this work (this work: baseline pair, zero-delay activity); energy per inference for S2TA (the metrics are not identical).}}
 \end{table*}
 
 \section{Architecture}
@@ -190,16 +191,22 @@ the work of four. The encoder keeps the two largest-magnitude weights of each gr
 distinct ascending positions (zero values if fewer survive). Throughput is counted in
 \emph{dense-equivalent} MACs, including products with pruned weights: both arrays deliver
 $K \times N = 64$ per cycle (\GopsEff~GOPS at \ClkMHz~MHz). The arrays are not functionally
-identical: the sparse array runs only 2:4 layers (a dense layer would need two passes at half
-throughput), so the comparison is the cost of executing 2:4 workloads.
+identical: each sparse PE selects only two of its four activations, so it runs only 2:4 layers.
+A dense layer would have to be split into two 2:4 weight matrices run as two passes, at half
+throughput. The comparison is therefore the cost of executing 2:4 workloads, not of general
+dense inference.
 
 \emph{Zero-skip clock gating.} Rectified activations contain many zeros (\ZeroHidden\% of the
 digits hidden activations, \MnZeroInput\% of MNIST pixels). With \texttt{ZERO\_SKIP}, a zero flag
-travels with every activation byte; a zero byte is not clocked into the pipeline, so its
-multiplier does not toggle, and its product is forced to zero after the multiplier. With
-\texttt{CLOCK\_GATE}, every enabled register sits behind a SKY130 clock-gating cell instead of a
-recirculating multiplexer. All combinations are bit-identical at the ports; zero-skip without
-clock gating was verified in RTL but not laid out.
+travels with every activation byte. Each byte register loads only when its enable, $\mathit{valid}
+\wedge \neg\mathit{zero}$, is high, so a zero byte keeps the previous value and its multiplier does
+not toggle; the product is forced to zero after the multiplier. Zero-skip thus suppresses
+datapath switching, while clock gating suppresses register clocking: with \texttt{CLOCK\_GATE},
+every register with an enable (activation bytes, zero flags and partial sums on valid beats,
+weights during loading) is clocked through the latch-based, glitch-free SKY130 integrated clock
+gate (\texttt{dlclkp}) instead of a recirculating multiplexer. All combinations are bit-identical
+at the ports. Zero-skip without clock gating was verified in RTL but not laid out, so no
+physical result is reported for it.
 
 \section{Implementation and Verification}
 A Python golden model and a cycle-accurate dataflow model generate random 2:4 vectors; Verilog
@@ -214,12 +221,16 @@ Each compared pair shares one configuration. The final one (both zero-skip array
 uses a 5\% OCV derate, slack margins and no repair after global routing (which had inserted a
 7.7~ns buffer chain); the baseline and clock-gating-only pair use an earlier one without them.
 In OpenLane~2.3.10 the integer default derate value 5 evaluates to no derate (Tcl integer
-division); we write 5.0, and all timing in this paper includes the derate. \emph{Signoff} here
-means: OpenSTA~\cite{opensta} timing met at nine corners (ss/tt/ff $\times$ min/nom/max RC,
-0.25~ns uncertainty), DRC with Magic~\cite{magic} and KLayout~\cite{klayout}, LVS, no antenna
-violations, and static IR drop. The open rule decks are not foundry-certified, and slew
-(at most 0.30~ns over the 0.75~ns limit on the arrays, 0.64~ns on the chip) and fanout
-warnings (mostly clock buffers) remain. The routed netlists pass the testbenches with
+division); we write 5.0, and all timing in this paper includes the derate. The open-source
+implementation checks are: OpenSTA~\cite{opensta} timing at nine corners (ss/tt/ff $\times$
+min/nom/max RC, 0.25~ns uncertainty), DRC with Magic~\cite{magic} and KLayout~\cite{klayout},
+LVS, antenna checks and static IR drop. They are not foundry-qualified signoff: the open rule
+decks are not foundry-certified, and STA electrical-rule warnings remain. Slew warnings (at most
+0.30~ns over the 0.75~ns limit on the arrays, 0.64~ns on the chip) are almost all on data and
+control nets (0, 3 and 3 clock pins for the sparse array, dense array and chip); 72--87\% of the
+fanout warnings are on clock-tree buffers. These are not DRC or LVS errors, and their delay is
+included in the reported slack, but the nets exceed library limits and would need repair before
+tapeout. The routed netlists pass the testbenches with
 slow-corner SDF delays; \SdfStatement\ Equivalence checking with EQY~\cite{yosyshq_eqy}: \SecStatement
 
 \emph{Power} comes from OpenSTA at the typical corner with extracted parasitics and the
@@ -227,7 +238,7 @@ switching activity of a gate-level simulation: (i)~random 2:4 data (47.7\% zero 
 (ii)~the first layer of the trained digits MLP on 64 test images (49.3\% zero bytes),
 64 vectors streamed over a 72-cycle window. The simulation is zero-delay; Section~\ref{sec:power}
 adds glitch power for the base pair. Energy per MAC is window energy over 4\,096
-dense-equivalent MACs.
+dense-equivalent MACs. All power figures are estimates from simulated activity, not measurements.
 
 \section{Results}
 \begin{figure*}[t]
@@ -243,10 +254,14 @@ Fig.~\ref{fig:layout} shows the layouts and Table~\ref{tab:res} the results. The
 needs \AreaRedBase\% less logic area than the dense array without zero-skip clock gating and
 \AreaRedZs\% less with it. The saving is below 50\% because registers, selectors, accumulators
 and skew logic do not shrink. All variants meet \ClkMHz~MHz at every corner with the derate.
-A generic, untimed Yosys synthesis of both zero-skip arrays at 4$\times$4, 8$\times$8 and
-16$\times$16 gives reductions of \ScalRedFour\%, \ScalRedEight\% and \ScalRedSixteen\% (Table~\ref{tab:scal}): the
-saving is set by the PE and does not grow with size. These pre-placement areas are about 28\%
-below the routed ones, and power and timing were not evaluated at larger sizes.
+Synthesis of both zero-skip arrays at 4$\times$4, 8$\times$8 and 16$\times$16 (Yosys with ABC
+mapping to \texttt{sky130\_fd\_sc\_hd} cells, clock-gating cells included, no timing constraints)
+gives reductions of \ScalRedFour\%, \ScalRedEight\% and \ScalRedSixteen\% (Table~\ref{tab:scal}):
+the saving is set by the PE and does not grow with size. These pre-placement areas are 28\%
+(sparse) and 23\% (dense) below the routed 4$\times$4 areas, which add clock-tree buffers (460
+vs.\ 547), timing-repair buffers (2\,767 vs.\ 4\,184) and come from OpenLane's own synthesis; we did
+not separate these contributions. Only the 4$\times$4 arrays were laid out: routing, clock
+distribution, timing and power at larger sizes were not evaluated.
 
 \begin{table}[t]
 \centering
@@ -258,8 +273,8 @@ $f_{\max}=1/(T-\mathrm{WS})$) and power at \ClkMHz~MHz (typical corner, zero-del
 
 \begin{table}[t]
 \centering
-\caption{Synthesis-level logic area versus array size (zero-skip clock-gated arrays; untimed
-generic Yosys mapping, typical corner)}
+\caption{Synthesis-level logic area versus array size (zero-skip clock-gated arrays; Yosys/ABC
+mapping to sky130\_fd\_sc\_hd without timing constraints; cell areas from the tt library)}
 \label{tab:scal}
 \fittable{\input{tables/scaling.tex}}
 \end{table}
@@ -288,21 +303,28 @@ Sp: 2:4 sparse, Dn: dense, CG: clock gating, ZS: zero-skip).}
 \label{fig:power}
 \end{figure}
 
-\subsection{Signoff and crosstalk}\label{sec:signoff}
+\subsection{Physical verification and crosstalk}\label{sec:signoff}
 \begin{table}[t]
 \centering
-\caption{Signoff summary (violation counts over all nine corners; worst static IR drop)}
+\caption{Open-source physical-verification summary (DRC/LVS/antenna errors; slew, capacitance and fanout STA warnings over nine corners; worst static IR drop, real workload)}
 \label{tab:signoff}
 \fittable{\input{tables/signoff.tex}}
 \end{table}
-Every design is DRC and LVS clean with no antenna violations (Table~\ref{tab:signoff}). The worst static IR drop is
-\IrSpZs~mV (a local hotspot; the average is 0.02--0.05~mV). Table~\ref{tab:si} adds a
-first-order crosstalk estimate: coupling capacitance counted twice for setup and once or not at
-all for hold, with the derate on top. It is not a strict bound, since the effective switch
-factor can exceed 2~\cite{kahng2000switch}. All arrays keep positive slack, the thinnest being
-3~ps of hold on the sparse baseline. The chip keeps positive hold slack but closes setup at
-\SiChipFmax~MHz under the estimate; its critical path is the requantization multiplier, not
-the array.
+Every design is DRC and LVS clean with no antenna violations (Table~\ref{tab:signoff}). Static
+IR drop was computed for the arrays with OpenROAD PDNSim from the real-workload average power at
+the typical corner and 1.8~V: the worst is \IrSpZs~mV on the zero-skip sparse array (a local
+hotspot; the average is 0.02--0.05~mV). The chip was checked only with OpenLane's vectorless
+analysis (\IrChipVl~mV), and no dynamic IR drop was analyzed.
+
+The nine-corner timing above uses the 5\% OCV derate only. Table~\ref{tab:si} adds a separate
+first-order crosstalk estimate on the same extracted parasitics: coupling capacitance counted
+twice for setup and once or not at all for hold, with the derate on top. It is not a strict
+bound, since the effective switch factor can exceed 2~\cite{kahng2000switch}, and it is not
+aggressor-alignment crosstalk analysis. All arrays keep positive slack under it, the thinnest
+being 3~ps of hold on the sparse baseline. The chip, which meets \ClkMHz~MHz under OCV (setup
+\SetupChip~ns), has $\SiChipSetup$~ns setup slack under the combined estimate, i.e.\
+$f_{\max}\approx$~\SiChipFmax~MHz; its critical path is the requantization multiplier, not the
+array. 40~MHz closure is therefore not claimed under this crosstalk estimate.
 
 \begin{table}[t]
 \centering
@@ -316,14 +338,19 @@ $\times$0 for hold)}
 \subsection{Accuracy}
 Two ReLU MLPs are trained: 64-32-10 on the 8$\times$8 UCI digits~\cite{alpaydin1998digits}
 (1\,797 images, stratified 75/25 split per seed) and 784-128-10 on MNIST~\cite{lecun1998mnist}.
-Training uses Adam with L2 decay $10^{-4}$ (digits 80 epochs, MNIST 10). Pruning keeps the two
-largest weights in each group of four; fine-tuning keeps the mask for 40 (digits) or 10 (MNIST)
-epochs. Quantization~\cite{jacob2018quant} is symmetric per-tensor INT8, with requantization by a
-16-bit multiplier and shift exactly as in hardware. Fine-tuning recovers the one-shot loss
-(Table~\ref{tab:acc}). Against dense networks trained for the same total epochs, the paired gap
-is \EqMnPair~$\pm$~\EqMnPairSd\ points on MNIST (\EqMnSeeds\ seeds, $t=\EqMnT$), small but
-consistent, and \EqDgPair~$\pm$~\EqDgPairSd\ on digits (\EqDgSeeds\ seeds, $t=\EqDgT$), within
-seed variation. Small MLPs do not establish the cost for larger networks.
+Training uses Adam with L2 decay $10^{-4}$ (digits 80 epochs, MNIST 10). The trained float
+network is then pruned in both layers: along the input dimension, each group of four weights
+keeps its two largest magnitudes (ties resolved by position) and the rest are zeroed, and
+fine-tuning keeps this mask fixed for 40 (digits) or 10 (MNIST) epochs. Quantization is applied
+afterwards~\cite{jacob2018quant}: symmetric per-tensor INT8 weights, inputs in $[0,1]$ mapped to
+0..127, and hidden requantization by a 16-bit multiplier and shift exactly as in hardware.
+Fine-tuning recovers the one-shot loss (Table~\ref{tab:acc}). The dense control continues
+training the same dense network for the same extra epochs, so each seed gives a pair with the
+same split, initialization and shuffle order. The paired INT8 gap (mean $\pm$ standard deviation
+of the per-seed differences, two-sided paired $t$-test) is \EqMnPair~$\pm$~\EqMnPairSd\ points on
+MNIST ($t=\EqMnT$, \EqMnSeeds\ seeds), small but consistent, and \EqDgPair~$\pm$~\EqDgPairSd\ on
+digits ($t=\EqDgT$, \EqDgSeeds\ seeds), within seed variation. Two small MLPs do not establish
+the cost for larger or convolutional networks.
 
 \begin{table}[t]
 \centering
@@ -341,7 +368,7 @@ accumulate mode runs a layer with $K=16T$ inputs as $T$ passes. The chip has
 
 \begin{table}[t]
 \centering
-\caption{End-to-end inference on the full chip (\ClkMHz~MHz)}
+\caption{End-to-end inference on the full chip (\ClkMHz~MHz). Energy: whole chip netlist (SPI, buffers, controller, array, post-processing) during NPU runs, excluding SPI idle time; operations counted as dense-equivalent MACs $\times 2$}
 \label{tab:infer}
 \fittable{%
 \begin{tabular}{lcc}
@@ -363,14 +390,21 @@ Both networks run end to end (Table~\ref{tab:infer}) on the RTL of the NPU core,
 through its internal bus by a host program that tiles the layers (4 or 49 passes for the hidden
 layer) and feeds the hidden activations read back from the chip into the second layer. One
 batch per dataset also runs through the SPI pins of the routed gate-level netlist and returns
-the expected values. Every activation and logit matches the integer reference. A full-batch
-run takes 43 cycles (16 weight load, 16 input beats, 11 pipeline); utilization is about
-\MnUtil\% because loading and drain do not overlap streaming. Energy is taken from the routed
-chip netlist over a \ChipWin-cycle window per run (zero-delay), for all digits passes and, for
-MNIST, 8 of 49 first-layer passes scaled to 49. The achieved \MnTopsAch~TOPS/W is far below the
-array peak due to the low utilization and the buffers and control. The SPI link (3.33~MHz,
-672 cycles per 32-bit word, \MnHostWordsImg\ words per MNIST image) limits throughput; a
-production design would keep data on chip.
+the expected values. \emph{Bit-exact} means that every hidden activation and logit of every
+simulated image equals the integer reference model (the same INT8/INT32 arithmetic in Python);
+this is functional evidence for these inputs, not a formal proof. A full-batch run takes 43
+cycles (16 weight load, 16 input beats, 11 pipeline and post-processing, counted by the NPU's
+cycle counter); utilization (dense-equivalent MACs over 64 per cycle) is about \MnUtil\% because
+loading and drain do not overlap streaming. Energy is taken from the routed chip netlist over a
+\ChipWin-cycle window per run (zero-delay), for all digits passes and, for MNIST, 8 of 49
+first-layer passes scaled to 49; it covers the whole chip, unlike the array-only energy below,
+so the two are not directly comparable. The achieved \MnTopsAch~TOPS/W is far below the array
+peak because of the low utilization and the buffers and control. The host link limits
+throughput: each 32-bit word is one 56-SCK SPI frame (8-bit command, 16-bit address, 32-bit
+data) at SCK $=$ clk/12 (3.33~MHz), i.e.\ 672 system-clock cycles at \ClkMHz~MHz. The
+\MnHostWordsImg\ words per MNIST image (weights, parameters, inputs and read-backs of every
+pass, plus four control words per run) thus take 0.15~s, or \MnSpiIps~images/s counting
+transfer time only. A production design would keep data on chip.
 
 For a like-for-like MNIST comparison each array runs its own seed-0 model (the dense one with
 the equal epoch budget) at the same \MnCycImg\ cycles per image, with power from a representative
@@ -420,12 +454,13 @@ study uses two small MLPs, and power and timing were evaluated at one array size
 
 \section{Conclusion}
 A 4$\times$4 INT8 systolic array with 2:4 structured sparsity and a dense baseline were taken
-from RTL to routed GDS in SKY130 with an open-source flow and verified with multi-corner
-timing, physical verification and gate-level simulation. With identical flow settings and
-equal throughput on 2:4 workloads, the sparse array uses \AreaRedBase\% less logic area and
-\PwRedBaseReal\% less power (\PsdfRedBase\% with glitch power), and the area saving holds at
-\ScalRedSixteen--\ScalRedFour\% up to 16$\times$16. Zero-skip clock gating saves a further
-\ZsSaveSpReal\%. With equal training, the 2:4 INT8 MNIST network loses \EqMnGap~points of
+from RTL to routed GDS in SKY130 with an open-source flow and checked with multi-corner
+timing, open-source physical verification and gate-level simulation. With identical flow
+settings and equal throughput on 2:4 workloads, the sparse array without zero-skip clock gating
+uses \AreaRedBase\% less logic area and \PwRedBaseReal\% less estimated power (\PsdfRedBase\% with
+glitch power); with zero-skip clock gating on both arrays the savings are \AreaRedZs\% and
+\PwRedZsReal\%. Synthesis keeps the area saving at \ScalRedSixteen--\ScalRedFour\% up to
+16$\times$16. Zero-skip clock gating lowers the sparse array's own power by \ZsSaveSpReal\%. With equal training, the 2:4 INT8 MNIST network loses \EqMnGap~points of
 accuracy. All sources are available at \RepoURL.
 
 %\IEEEtriggeratref{16}
