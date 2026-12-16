@@ -192,10 +192,14 @@ def main():
         exp = [h_ref[i, j] for i, j in p1.reads] + [logit_ref[i, j] for i, j in p2.reads]
         open(os.path.join(a.emit_slice, "expected.txt"), "w").write(
             "\n".join("%08x" % (int(v) & 0xFFFFFFFF) for v in exp) + "\n")
-        runs = [("layer1", t) for t in range(4)] + [("layer2", t) for t in range(2)]
-        json.dump({"runs": runs, "runs_per_batch": {"layer1": 8, "layer2": 3}, "batch": DEPTH},
+        k1, k2 = q["W1q"].shape[0] // 16, q["W2q"].shape[0] // 16      # passes per output group
+        g1, g2 = -(-q["W1q"].shape[1] // 4), -(-q["W2q"].shape[1] // 4)  # output groups per layer
+        runs = [("layer1", t) for t in range(k1)] + [("layer2", t) for t in range(k2)]
+        json.dump({"runs": runs, "runs_per_batch": {"layer1": g1, "layer2": g2}, "batch": DEPTH,
+                   "dataset": a.dataset},
                   open(os.path.join(a.emit_slice, "slice.json"), "w"))
-        print(f"slice program: {len(p1.lines) + len(p2.lines)} commands, 6 NPU runs -> {a.emit_slice}")
+        print(f"slice program: {len(p1.lines) + len(p2.lines)} commands, {len(runs)} NPU runs "
+              f"({k1} + {k2} passes; {g1} + {g2} output groups per batch) -> {a.emit_slice}")
         return 0
 
     build = os.path.join(ROOT, "build", "infer_" + a.dataset)

@@ -319,77 +319,77 @@
     "label": "dense_zscg",
     "run": "dense_zscg_e",
     "desc": "dense, zero-skip clock gating (full)",
-    "inst_area": 331229,
+    "inst_area": 313254,
     "die_area": 999271,
-    "core_util": 0.343155,
-    "setup_ws": 3.2091397114685707,
-    "hold_ws": 0.10250700578503928,
+    "core_util": 0.324533,
+    "setup_ws": 2.6853862116291647,
+    "hold_ws": 0.20671398511346314,
     "drc": 0,
     "lvs": 0,
     "antenna": 0,
-    "slew": 21,
+    "slew": 40,
     "cap": 0,
-    "fanout": 38,
+    "fanout": 29,
     "power": {
       "rand": {
         "sequential": {
           "internal": 0.00185,
-          "switching": 0.000383,
+          "switching": 0.000346,
           "leakage": 1.85e-08,
-          "total": 0.00223
+          "total": 0.00219
         },
         "combinational": {
-          "internal": 0.00231,
-          "switching": 0.0032,
-          "leakage": 1.11e-07,
-          "total": 0.00551
+          "internal": 0.00216,
+          "switching": 0.00313,
+          "leakage": 1.06e-07,
+          "total": 0.00529
         },
         "clock": {
-          "internal": 0.00218,
-          "switching": 0.0011,
-          "leakage": 8.72e-08,
+          "internal": 0.00219,
+          "switching": 0.00109,
+          "leakage": 8.44e-08,
           "total": 0.00328
         },
         "total": {
-          "internal": 0.00634,
-          "switching": 0.00468,
-          "leakage": 2.17e-07,
-          "total": 0.011
+          "internal": 0.00619,
+          "switching": 0.00457,
+          "leakage": 2.09e-07,
+          "total": 0.0108
         },
-        "ir_drop_worst_v": 0.000397,
-        "em_max_current_a": 4.03e-05
+        "ir_drop_worst_v": 0.000349,
+        "em_max_current_a": 3.89e-05
       },
       "real": {
         "sequential": {
           "internal": 0.00174,
-          "switching": 0.000295,
+          "switching": 0.000266,
           "leakage": 1.91e-08,
-          "total": 0.00203
+          "total": 0.002
         },
         "combinational": {
-          "internal": 0.00192,
-          "switching": 0.00258,
-          "leakage": 1.11e-07,
-          "total": 0.0045
+          "internal": 0.00177,
+          "switching": 0.0025,
+          "leakage": 1.07e-07,
+          "total": 0.00428
         },
         "clock": {
           "internal": 0.00215,
-          "switching": 0.00109,
-          "leakage": 8.72e-08,
-          "total": 0.00324
+          "switching": 0.00108,
+          "leakage": 8.44e-08,
+          "total": 0.00323
         },
         "total": {
-          "internal": 0.0058,
-          "switching": 0.00396,
-          "leakage": 2.18e-07,
-          "total": 0.00977
+          "internal": 0.00566,
+          "switching": 0.00385,
+          "leakage": 2.1e-07,
+          "total": 0.00951
         },
-        "ir_drop_worst_v": 0.000383,
-        "em_max_current_a": 3.87e-05
+        "ir_drop_worst_v": 0.00033,
+        "em_max_current_a": 3.84e-05
       }
     },
-    "logic_area": 313969.8719998636,
-    "seq_area": 43332.809600001165,
+    "logic_area": 295995.132799882,
+    "seq_area": 43287.76640000118,
     "icg_area": 2384.787200000003,
     "n_icg": 128,
     "n_seq": 1771

@@ -31,7 +31,11 @@ same feature level comes from the 2:4 structure. Results: [Results](#results).
 6. Power, IR drop, EM: `scripts/power_all.sh` (OpenLane nix-shell), then `python3 scripts/summarize.py`
 7. AI inference on the NPU: `make infer` (digits), `python3 model/infer_chip.py --dataset mnist`;
    MNIST dense vs 2:4 on both arrays: `python3 model/mnist_hw_compare.py`, then `scripts/power.sh`;
-   gate-level chip energy: `scripts/chip_power.sh openlane/runs/chip_e build/chip_infer`
+   gate-level chip energy (OpenLane nix-shell): `WIN=48 scripts/chip_power_exact.sh openlane/runs/chip_e <slice dir> <out.json>`
+   (slices from `model/infer_chip.py --emit-slice`; MNIST sampled with `scripts/sample_slice.py`)
+9. Extra signoff: `scripts/si_sta.sh` (OCV + crosstalk estimate), `scripts/si_hold_all.sh` (hold at all
+   9 corners, coupling factor 1 and 0), `scripts/power_sdf.sh <run> <label>` (glitch-aware power), then
+   `python3 scripts/collect_psdf.py`
 8. Paper: `make paper` (figures, tables and numbers from `results/`, then `paper/main.pdf`)
    The layout figure needs the routed layouts rendered first (KLayout, in the OpenLane nix-shell):
    `for r in sparse_zscg_e dense_zscg_e chip_e; do klayout -zz -r scripts/render_layout.py -rd gds=$(ls openlane/runs/$r/final/gds/*.gds) -rd out=build/layout/$r.png -rd px=1000 -rd "bbox=$(python3 -c "import json;print(json.load(open('openlane/runs/$r/final/metrics.json'))['design__die__bbox'])")"; done`
@@ -45,6 +49,9 @@ Power is OpenSTA `report_power` with SPEF parasitics and switching activity from
 simulation of each final netlist (typical corner); the gate-level run must reproduce the
 expected outputs bit-exactly before power is reported.
 Full table: `results/ppa/summary.md` (regenerate with `python3 scripts/summarize.py`).
+Each compared pair uses one OpenLane configuration: the zero-skip pair and the chip use the final
+config (5.0% OCV derate, slack margins, no post-GRT repair; slack below includes the derate), the
+baseline and CG-only runs the earlier config (no derate; with it, see `<run>/si_sta.json`).
 
 | Variant | Logic area (um2) | Setup WS (ns) | Hold WS (ns) | Power, random (mW) | Power, real MLP (mW) |
 |---|---|---|---|---|---|
@@ -52,7 +59,7 @@ Full table: `results/ppa/summary.md` (regenerate with `python3 scripts/summarize
 | sparse, clock gating only | 220,414 | +6.12 | +0.123 | 12.20 (-3.2%) | 10.80 (-2.7%) |
 | **sparse, zero-skip clock gating** | **192,860** | +3.76 | +0.204 | **9.38 (-25.6%)** | **8.51 (-23.3%)** |
 | dense, baseline | 372,411 | +4.21 | +0.081 | 16.40 | 13.90 |
-| dense, zero-skip clock gating | 313,970 | +3.21 | +0.103 | 11.00 (-32.9%) | 9.77 (-29.7%) |
+| dense, zero-skip clock gating | 295,995 | +2.69 | +0.207 | 10.80 (-34.1%) | 9.51 (-31.6%) |
 | whole chip (SPI + buffers + array + postproc) | 646,409 | +1.12 | +0.155 | 22.0 (inference) | |
 
 2:4 sparse vs dense at the same feature level:
@@ -60,14 +67,20 @@ Full table: `results/ppa/summary.md` (regenerate with `python3 scripts/summarize
 | | Logic area | Power, random | Power, real |
 |---|---|---|---|
 | baseline (no gating) | -38.8% | -23.2% | -20.1% |
-| zero-skip clock gating | -38.6% | -14.7% | -12.9% |
+| zero-skip clock gating | -34.8% | -13.1% | -10.5% |
 
-Worst static IR drop is below 1 mV on every variant. Remaining max-slew warnings (3-26 per array,
-170 on the chip, mostly under 0.1 ns over the limit) are at the slow corner only and are included in the slack; the largest are on
-the `clk` input net, which a pad driver would drive in a packaged chip.
+Worst static IR drop is below 1 mV on every variant. Remaining max-slew warnings (3-40 per array,
+170 on the chip; at most 0.30 ns over the limit on the arrays and 0.64 ns on the chip, slow corner
+except one chip net at tt) are included in the slack; the `clk` input net, which a pad would drive,
+is up to 0.65 ns over.
+
+Glitch-aware power (`scripts/power_sdf.sh`: SDF-annotated typical-corner simulation, inertial cell
+delays, no interconnect delays; `results/power_sdf/summary.json`), real workload, base pair:
+sparse 11.1 -> 15.4 mW, dense 13.9 -> 20.2 mW; the 2:4 saving grows from 20.1% to 23.8%.
 
 Accuracy cost of 2:4 (INT8, after fine-tuning): digits MLP 97.49% vs 97.64% dense (10 seeds),
-MNIST 784-128-10 MLP 97.90% vs 97.75% dense (3 seeds) (`results/accuracy/`, `results/mnist/`).
+MNIST 784-128-10 MLP 97.90% vs 97.76% dense (5 seeds). With an equal epoch budget (dense also gets
+the fine-tuning epochs): digits 97.67% dense, MNIST 98.05% dense (`results/*/equal_budget.md`).
 
 End-to-end inference on the NPU (RTL, bit-exact with the integer reference):
 
@@ -86,13 +99,17 @@ bit-exact at gate level; array-only energy = power x 4,300 cycles x 25 ns,
 
 | Array / model | Accuracy (10k) | Power (mW) | Energy per image (uJ) |
 |---|---|---|---|
-| dense, baseline / dense INT8 | 97.66% | 12.90 | 1.387 |
-| sparse, baseline / 2:4 INT8 | 97.99% | 8.50 | 0.914 (-34.1%) |
-| dense, zero-skip CG / dense INT8 | 97.66% | 7.43 | 0.799 |
-| sparse, zero-skip CG / 2:4 INT8 | 97.99% | 5.17 | 0.556 (-30.4%) |
+| dense, baseline / dense INT8 (equal budget) | 98.14% | 13.00 | 1.397 |
+| sparse, baseline / 2:4 INT8 | 97.99% | 8.50 | 0.914 (-34.6%) |
+| dense, zero-skip CG / dense INT8 (equal budget) | 98.14% | 7.29 | 0.784 |
+| sparse, zero-skip CG / 2:4 INT8 | 97.99% | 5.17 | 0.556 (-29.1%) |
 
-Gate-level energy on the final chip netlist (`results/inference/chip_power.json`): 22.0 mW average
-compute power, 83 nJ per digits image; all 128 values read back over the SPI pins match.
+The NPU runs above simulate the NPU-core RTL through its internal bus; one batch per dataset also
+runs through the SPI pins of the routed chip netlist. Chip energy (`scripts/chip_power_exact.sh`,
+one simulation dumping a 48-cycle window per NPU run, `results/inference/chip_power_exact_*.json`):
+digits 66.2 nJ per image (23.4 mW average over the runs; all 128 values read back match); MNIST
+uses the first 8 of 49 layer-1 passes (`scripts/sample_slice.py`), scaled to 49.
+The older 64-cycle estimate (`results/inference/chip_power.json`, 83 nJ) is an upper bound.
 
 Verification of the final netlists (`results/signoff/verification.json`): SDF-annotated
 simulation at the slow corner passes for the sparse array, dense array and chip; partitioned
@@ -107,7 +124,7 @@ Observations
   the split clock tree add about as much clock power back, because the workload keeps `valid` high.
 - Zero-skip helps dense more because dense has more multiplier switching to remove: each of its
   4 multipliers per PE is fed straight from an activation lane, so every held zero byte silences a
-  multiplier. With it, the sparse/dense power gap narrows to 10-12% while the area gap stays at 35%.
+  multiplier. With it, the sparse/dense power gap narrows to 10-13% while the area gap stays at 35%.
 - Logic area excludes fill/tap/decap cells; ICGs make the design smaller because they replace
   per-bit recirculating muxes.
 
@@ -246,9 +263,10 @@ the slow corner, and runs an MLP slice over SPI bit-exactly (`scripts/chip_power
   have at most 26 loads. Their delay is in the reported slack.
 - OpenLane 2 applies no OCV derate when `TIME_DERATING_CONSTRAINT` is an integer (Tcl integer
   division in `base.sdc`); the configs use `5.0`. `scripts/si_sta.sh` re-checks every final run
-  with the 5% derate and a crosstalk bound (coupling caps x2 for setup, x0 for hold). All arrays
+  with the 5% derate and a crosstalk estimate (coupling caps x2 for setup; hold at all 9 corners
+  with factors 1 and 0 via `scripts/si_hold_all.sh`; first-order, not a strict bound). All arrays
   pass; the full chip loses ~0.7 ns setup under the stacked bound (about 39 MHz instead of 40).
-- `RUN_POST_GRT_DESIGN_REPAIR` is off for sparse_zscg and the chip: it built a chain of ~45 wire
+- `RUN_POST_GRT_DESIGN_REPAIR` is off for sparse_zscg, dense_zscg and the chip: it built a chain of ~45 wire
   buffers on the most critical net.
 - Formal equivalence of the routed netlist is partitioned (98.8% proven) plus bounded sequential
   checking, not a complete unbounded proof.

@@ -1,7 +1,8 @@
 {
   "cycles_per_image": 4299.992,
   "clock_ns": 25,
-  "note": "array-only gate-level power (typical corner, SPEF) on one representative MNIST layer-1 tile; energy per image = power x cycles per image x 25 ns (both arrays need the same cycles)",
+  "dense_model": "results/mnist/quantized_dense_equal_seed0.npz",
+  "note": "array-only gate-level power (typical corner, SPEF, zero-delay) on one representative MNIST layer-1 tile; energy per image = power x cycles per image x 25 ns",
   "variants": {
     "sparse_base": {
       "power_w": 0.0085,
@@ -14,24 +15,24 @@
       "gate_level_check": "PASS"
     },
     "dense_base": {
-      "power_w": 0.0129,
-      "energy_per_image_j": 1.38674742e-06,
+      "power_w": 0.013,
+      "energy_per_image_j": 1.3974973999999998e-06,
       "gate_level_check": "PASS"
     },
     "dense_zscg": {
-      "power_w": 0.00743,
-      "energy_per_image_j": 7.98723514e-07,
+      "power_w": 0.00729,
+      "energy_per_image_j": 7.83673542e-07,
       "gate_level_check": "PASS"
     }
   },
   "sparse_vs_dense_energy": {
-    "baseline": -0.3410852713178294,
-    "zscg": -0.3041722745625841
+    "baseline": -0.34615384615384603,
+    "zscg": -0.2908093278463648
   },
   "accuracy": {
-    "dense_int8_acc_10k": 0.9766,
+    "dense_int8_acc_10k": 0.9814,
     "sparse_int8_acc_10k": 0.9799,
-    "dense_int8_acc_1k": 0.977,
+    "dense_int8_acc_1k": 0.983,
     "sparse_int8_acc_1k": 0.981
   }
 }

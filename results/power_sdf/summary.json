@@ -1,0 +1,33 @@
+{
+  "note": "OpenSTA power (typical corner, SPEF) from zero-delay activity vs activity of an SDF-annotated simulation (typical-corner cell delays, inertial, no interconnect delays)",
+  "runs": {
+    "sparse_base_real": {
+      "sdf_w": {
+        "sequential": 0.00316,
+        "combinational": 0.00938,
+        "clock": 0.00289,
+        "total": 0.0154
+      },
+      "zero_delay_w": {
+        "sequential": 0.00312,
+        "combinational": 0.00508,
+        "clock": 0.00289,
+        "total": 0.0111
+      }
+    },
+    "dense_base_real": {
+      "sdf_w": {
+        "sequential": 0.00349,
+        "combinational": 0.0129,
+        "clock": 0.00378,
+        "total": 0.0202
+      },
+      "zero_delay_w": {
+        "sequential": 0.00345,
+        "combinational": 0.00671,
+        "clock": 0.00378,
+        "total": 0.0139
+      }
+    }
+  }
+}

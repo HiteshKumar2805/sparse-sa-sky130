@@ -1,14 +1,11 @@
 \begin{tabular}{lcc}
 \toprule
 INT8 model & Digits (64-32-10) & MNIST (784-128-10) \\
- & 10 seeds & 3 seeds \\
+ & 10 seeds, E+F = 80+40 & 5 seeds, E+F = 10+10 \\
 \midrule
-Dense & 97.64 $\pm$ 0.51 & 97.75 $\pm$ 0.07 \\
-2:4, one-shot pruning & 89.76 $\pm$ 4.03 & 95.06 $\pm$ 0.70 \\
-2:4, fine-tuned (chip) & 97.49 $\pm$ 0.28 & 97.90 $\pm$ 0.07 \\
-\midrule
-\multicolumn{3}{l}{\emph{Equal epoch budget (10 / 5 seeds)}} \\
-Dense, extra epochs & 97.67 $\pm$ 0.38 & 98.05 $\pm$ 0.08 \\
-2:4, fine-tuned & 97.49 $\pm$ 0.28 & 97.90 $\pm$ 0.06 \\
+Dense, E epochs & 97.64 $\pm$ 0.51 & 97.76 $\pm$ 0.10 \\
+Dense, E+F epochs & 97.67 $\pm$ 0.38 & 98.05 $\pm$ 0.08 \\
+2:4, one-shot pruning & 89.76 $\pm$ 4.03 & 94.56 $\pm$ 0.87 \\
+2:4, E+F (fine-tuned) & 97.49 $\pm$ 0.28 & 97.90 $\pm$ 0.06 \\
 \bottomrule
 \end{tabular}

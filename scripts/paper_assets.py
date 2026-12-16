@@ -27,6 +27,10 @@ R, N = 4, 4
 K = 4 * R
 MACS_PER_CYCLE = K * N                     # dense-equivalent MACs per cycle
 F_HZ = 1e9 / CLK_NS
+# tb_power dumps activity over 72 cycles (64 back-to-back beats + pipeline drain, 1.8 us), and
+# OpenSTA averages the power over that window; energy per MAC = P x window / (64 beats x 64 MACs)
+POWER_WIN_CYCLES, POWER_BEATS = 72, 64
+WIN = POWER_WIN_CYCLES / POWER_BEATS
 
 plt.rcParams.update({"font.family": "serif", "font.serif": ["STIXGeneral"], "mathtext.fontset": "stix", "font.size": 8, "axes.linewidth": 0.6,
                      "pdf.fonttype": 42, "axes.spines.top": False, "axes.spines.right": False})
@@ -40,6 +44,19 @@ macros = {}
 
 def m(name, val):
     macros[name] = val
+
+
+SFX = os.environ.get("SA_RUN_SUFFIX", "_e")
+
+
+def ocv(lbl):
+    """(setup WS at ss/max-RC, worst hold WS over nine corners), both with the 5% OCV derate."""
+    run = os.path.join(ROOT, "openlane", "runs", lbl + SFX)
+    f1, f2 = os.path.join(run, "si_sta.json"), os.path.join(run, "si_hold_all.json")
+    if not (os.path.exists(f1) and os.path.exists(f2)):
+        return None
+    a, b = json.load(open(f1)), json.load(open(f2))
+    return a["max_cc1_derate5"], min(v for k, v in b.items() if k.endswith("_cc1"))
 
 
 def pw(lbl, wl, part="total"):
@@ -61,15 +78,17 @@ for lbl, tag in names.items():
     m(f"Area{tag}", f"{r.get('logic_area', 0):,.0f}")
     m(f"Flops{tag}", f"{r.get('n_seq', 0):,}")
     m(f"Icg{tag}", f"{r.get('n_icg', 0)}")
-    m(f"Setup{tag}", f"{r['setup_ws']:+.2f}")
-    m(f"Hold{tag}", f"{r['hold_ws']:+.3f}")
-    m(f"Fmax{tag}", f"{1e3 / (CLK_NS - r['setup_ws']):.0f}")
+    _o = ocv(lbl)
+    if _o:
+        m(f"Setup{tag}", f"{_o[0]:+.2f}")
+        m(f"Hold{tag}", f"{_o[1]:+.3f}")
+        m(f"Fmax{tag}", f"{1e3 / (CLK_NS - _o[0]):.0f}")
     for wl, w in (("rand", "Rand"), ("real", "Real")):
         v = pw(lbl, wl)
         if v is not None:
             m(f"Pw{tag}{w}", f"{v:.2f}")
-            m(f"Epm{tag}{w}", f"{v * 1e-3 / (MACS_PER_CYCLE * F_HZ) * 1e12:.2f}")   # pJ / MAC
-            m(f"Tops{tag}{w}", f"{2 * MACS_PER_CYCLE * F_HZ / (v * 1e-3) / 1e12:.2f}")  # TOPS/W
+            m(f"Epm{tag}{w}", f"{WIN * v * 1e-3 / (MACS_PER_CYCLE * F_HZ) * 1e12:.2f}")   # pJ / MAC
+            m(f"Tops{tag}{w}", f"{2 * MACS_PER_CYCLE * F_HZ / (WIN * v * 1e-3) / 1e12:.2f}")  # TOPS/W
     p = r.get("power", {}).get("real") or {}
     if "ir_drop_worst_v" in p:
         m(f"Ir{tag}", f"{1e3 * p['ir_drop_worst_v']:.2f}")
@@ -176,16 +195,25 @@ if os.path.exists(infm):
     m("MnSpiIps", f"{im['spi_throughput_img_per_s']:.1f}")
     m("MnRunsImg", f"{im['npu_runs'] / im['batches']:,.0f}")
 
-cp_f = os.path.join(ROOT, "results", "inference", "chip_power.json")
-if os.path.exists(cp_f):
-    cp = json.load(open(cp_f))
-    m("ChipPw", f"{1e3 * cp['avg_compute_power_w']:.2f}")
-    m("ChipEImgNj", f"{1e9 * cp['energy_per_image_j']:.0f}")
-    m("ChipImgPerJ", f"{1 / cp['energy_per_image_j'] / 1e6:.2f}")
-    e_run = cp["avg_compute_power_w"] * cp["window_s"]
-    m("ChipERunNj", f"{1e9 * e_run:.1f}")
+# chip energy: one window per NPU run of a full output group (scripts/chip_power_exact.sh)
+cx = {}
+for _d in ("digits", "mnist"):
+    _f = os.path.join(ROOT, "results", "inference", f"chip_power_exact_{_d}.json")
+    if os.path.exists(_f):
+        cx[_d] = json.load(open(_f))
+if "digits" in cx and "mnist" in cx:
+    m("ChipWin", str(cx["mnist"]["window_cycles"]))
+    _runs = cx["digits"]["windows"] + cx["mnist"]["windows"]
+    _erun = (cx["digits"]["energy_per_run_j"] * cx["digits"]["windows"]
+             + cx["mnist"]["energy_per_run_j"] * cx["mnist"]["windows"]) / _runs
+    m("ChipERunNj", f"{1e9 * _erun:.1f}")
+    m("ChipEImgNj", f"{1e9 * cx['digits']['energy_per_image_j']:.0f}")
+    m("MnEImgUj", f"{1e6 * cx['mnist']['energy_per_image_j']:.2f}")
+    if os.path.exists(inf_f):
+        m("InfTopsAch", f"{2 * inf['macs_per_image_dense'] / cx['digits']['energy_per_image_j'] / 1e12:.3f}")
     if os.path.exists(infm):
-        m("MnEImgUj", f"{1e6 * e_run * im['npu_runs'] / im['images']:.2f}")
+        m("MnTopsAch", f"{2 * im['macs_per_image_dense'] / cx['mnist']['energy_per_image_j'] / 1e12:.3f}")
+        m("MnHostWordsImg", f"{im['host_words'] / im['images']:,.0f}")
 
 hc_f = os.path.join(ROOT, "results", "mnist", "hw_compare", "power.json")
 if os.path.exists(hc_f):
@@ -202,6 +230,9 @@ if os.path.exists(hc_f):
     m("HcAccSp", f"{100 * ha['sparse_int8_acc_10k']:.2f}")
     m("HcAccDnK", f"{100 * ha['dense_int8_acc_1k']:.1f}")
     m("HcAccSpK", f"{100 * ha['sparse_int8_acc_1k']:.1f}")
+    m("HcAccDiff", f"{100 * (ha['dense_int8_acc_10k'] - ha['sparse_int8_acc_10k']):.2f}")
+    if os.path.exists(infm):
+        m("HcTopsAch", f"{2 * im['macs_per_image_dense'] / hv['sparse_zscg']['energy_per_image_j'] / 1e12:.2f}")
     cj = json.load(open(os.path.join(ROOT, "results", "mnist", "hw_compare", "compare.json")))
     m("HcTileZero", f"{100 * cj['tile_input_zero_frac']:.1f}")
     m("HcTestZero", f"{100 * cj['test_input_zero_frac']:.1f}")
@@ -215,23 +246,27 @@ if os.path.exists(ver_f):
         nm = [names[k] for k in sdf]
         lst = nm[0] if len(nm) == 1 else ", ".join(nm[:-1]) + " and " + nm[-1]
         m("SdfStatement", f"this holds for the {lst} (cell delays of the "
-          f"ss, 100\\,$^\\circ$C, 1.60\\,V corner; wire delays are covered by STA).")
+          f"ss, 100\\,$^\\circ$C, 1.60\\,V corner only; interconnect delays are not annotated "
+          f"because the simulator cannot read them, and there is no fast-corner simulation, so "
+          f"hold is checked by STA alone).")
     eq = ver.get("eqy", {}).get("sparse_zscg")
     sec = ver.get("sec", {}).get("sparse_zscg")
     if eq:
         nf = sum(v for k, v in eq["counts"].items() if k.startswith("FAIL"))
         nt = sum(v for k, v in eq["counts"].items() if k.startswith("TIMEOUT"))
-        s = (f"for the sparse array, {eq['proved']:,} of {eq['partitions']:,} partitions "
+        s = (f"this was run for the sparse array only (not for the dense array or the full chip). "
+             f"{eq['proved']:,} of {eq['partitions']:,} partitions "
              f"({100 * eq['proved'] / eq['partitions']:.1f}\\%) are proven equivalent by "
-             f"partitioned combinational and inductive checking. Of the rest, {nf} are upper "
-             f"accumulator and output-bus bits whose registers synthesis removed as pure sign "
-             f"extension, which "
-             f"name-matched cut points cannot model, and {nt} (one accumulator adder) exceed "
-             f"the time limit")
+             f"partitioned combinational and inductive checking, so equivalence is not proven "
+             f"for the whole design: {nf} partitions fail because synthesis removed upper "
+             f"accumulator and output-bus registers as pure sign extension, which name-matched "
+             f"cut points cannot model, and {nt} (one accumulator adder) exceed the time limit")
         if sec and sec.get("bmc_frames"):
-            s += (f"; a whole-design sequential miter ({sec['latches']:,} latches) has no "
-                  f"counterexample within {sec['bmc_frames']} clock cycles from reset (bounded "
-                  f"model checking), and the gate-level simulations match the RTL bit-exactly.")
+            s += (f". A whole-design sequential miter ({sec['latches']:,} state elements after "
+                  f"the clock-gate modelling transform) has no counterexample within "
+                  f"{sec['bmc_frames']} clock cycles from reset; this bounded check is shallow, "
+                  f"since loading all 16 weights alone takes 16 cycles. The remaining evidence "
+                  f"is the bit-exact gate-level simulations.")
         else:
             s += "; these are covered by the bit-exact gate-level simulations."
         m("SecStatement", s)
@@ -240,7 +275,6 @@ if os.path.exists(ver_f):
     if sec and sec.get("bmc_frames"):
         m("SecFrames", str(sec["bmc_frames"]))
 
-SFX = os.environ.get("SA_RUN_SUFFIX", "_e")
 _sf = os.path.join(ROOT, "openlane", "runs", "chip" + SFX, "si_sta.json")
 if os.path.exists(_sf):
     _s = json.load(open(_sf))
@@ -267,8 +301,17 @@ for _t, _d in (("Dg", "accuracy"), ("Mn", "mnist")):
             v = [100 * r[k] for r in runs]
             mu = sum(v) / len(v)
             return mu, (sum((x - mu) ** 2 for x in v) / len(v)) ** 0.5
-        EQB[_t] = {k: _ms(k) for k in ("int8_dense", "int8_dense_equal", "int8_sparse24_ft")}
+        _keys = [k for k in ("int8_dense", "int8_dense_equal", "int8_sparse24_oneshot", "int8_sparse24_ft")
+                 if k in _e["runs"][0]]
+        EQB[_t] = {k: _ms(k) for k in _keys}
         EQB[_t]["seeds"] = len(_e["runs"])
+        EQB[_t]["ep"] = f"{_e['epochs']}+{_e['ft_epochs']}"
+        _d = [100 * (r["int8_dense_equal"] - r["int8_sparse24_ft"]) for r in _e["runs"]]
+        _dm = sum(_d) / len(_d)
+        _ds = (sum((x - _dm) ** 2 for x in _d) / (len(_d) - 1)) ** 0.5
+        m(f"Eq{_t}Pair", f"{_dm:.2f}")
+        m(f"Eq{_t}PairSd", f"{_ds:.2f}")
+        m(f"Eq{_t}T", f"{_dm / (_ds / len(_d) ** 0.5):.1f}")
         m(f"Eq{_t}Seeds", str(len(_e["runs"])))
         m(f"Eq{_t}Ep", f"{_e['epochs']}+{_e['ft_epochs']}")
         for k, n in (("int8_dense_equal", "Dense"), ("int8_sparse24_ft", "Sp")):
@@ -288,6 +331,41 @@ for _n in (4, 8, 16):
     if len(_a) == 2:
         SCAL.append((_n, _a["sparse"], _a["dense"], 100 * (1 - _a["sparse"] / _a["dense"])))
         m("ScalRed" + {4: "Four", 8: "Eight", 16: "Sixteen"}[_n], f"{SCAL[-1][3]:.1f}")
+        if _n == 4:
+            m("ScalSpFour", f"{_a['sparse']:,.0f}")
+
+# glitch-aware power (scripts/power_sdf.sh, collected by scripts/collect_psdf.py)
+_pf = os.path.join(ROOT, "results", "power_sdf", "summary.json")
+if os.path.exists(_pf):
+    _ps = json.load(open(_pf))["runs"]
+    if "sparse_base_real" in _ps and "dense_base_real" in _ps:
+        _sp, _dn = _ps["sparse_base_real"], _ps["dense_base_real"]
+        m("PsdfSpBaseReal", f"{1e3 * _sp['sdf_w']['total']:.1f}")
+        m("PsdfDnBaseReal", f"{1e3 * _dn['sdf_w']['total']:.1f}")
+        m("PsdfIncSpBase", f"{100 * (_sp['sdf_w']['total'] / _sp['zero_delay_w']['total'] - 1):.0f}")
+        m("PsdfIncDnBase", f"{100 * (_dn['sdf_w']['total'] / _dn['zero_delay_w']['total'] - 1):.0f}")
+        m("PsdfRedBase", f"{100 * (1 - _sp['sdf_w']['total'] / _dn['sdf_w']['total']):.1f}")
+        m("GainPwSdf", f"{_dn['sdf_w']['total'] / _sp['sdf_w']['total']:.2f}")
+if "AreaRedBase" in macros:
+    m("GainArea", f"{1 / (1 - float(macros['AreaRedBase']) / 100):.2f}")
+if "PwRedBaseReal" in macros:
+    m("GainPw", f"{1 / (1 - float(macros['PwRedBaseReal']) / 100):.2f}")
+
+# hold under the crosstalk estimate at all nine corners (scripts/si_hold_all.sh)
+_ha = {}
+for _l in ("sparse_base", "sparse_cg", "sparse_zscg", "dense_base", "dense_zscg", "chip"):
+    _f = os.path.join(ROOT, "openlane", "runs", _l + SFX, "si_hold_all.json")
+    if os.path.exists(_f):
+        _ha[_l] = min(json.load(open(_f)).values())     # worst of coupling factor 1 and 0
+if len(_ha) == 6:
+    m("SiHoldAllArr", f"{min(v for k, v in _ha.items() if k != 'chip'):+.3f}")
+    m("SiHoldAllChip", f"{_ha['chip']:+.3f}")
+
+# OpenLane's vectorless IR drop (for the chip, which has no activity-based analysis)
+for _l, _t in (("chip", "Chip"), ("sparse_zscg", "SpZs")):
+    _f = os.path.join(ROOT, "openlane", "runs", _l + SFX, "final", "metrics.json")
+    if os.path.exists(_f):
+        m(f"Ir{_t}Vl", f"{1e3 * json.load(open(_f))['design_powergrid__drop__worst']:.2f}")
 
 with open(os.path.join(P, "numbers.tex"), "w") as f:
     f.write("% generated by scripts/paper_assets.py -- do not edit\n")
@@ -307,8 +385,10 @@ L = [r"\begin{tabular}{lrrrrrr}", r"\hline",
 for lbl, name in order:
     r = by.get(lbl)
     if r:
+        _o = ocv(lbl)
+        assert _o, f"missing si_sta.json / si_hold_all.json for {lbl}"
         L.append(f"{name} & {r.get('logic_area', 0):,.0f} & {r.get('n_seq', 0):,} & {r.get('n_icg', 0)} & "
-                 f"{r['setup_ws']:+.2f} & {r['hold_ws']:+.3f} & {1e3 / (CLK_NS - r['setup_ws']):.0f} \\\\")
+                 f"{_o[0]:+.2f} & {_o[1]:+.3f} & {1e3 / (CLK_NS - _o[0]):.0f} \\\\")
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "ppa.tex"), "w").write("\n".join(L) + "\n")
 
@@ -317,8 +397,8 @@ L = [r"\begin{tabular}{lrrrrr}", r"\hline",
      r" & random & MLP & random & MLP & MLP \\", r"\hline"]
 for lbl, name in order:
     pr, pm = pw(lbl, "rand"), pw(lbl, "real")
-    e = lambda v: v * 1e-3 / (MACS_PER_CYCLE * F_HZ) * 1e12 if v else None
-    t = 2 * MACS_PER_CYCLE * F_HZ / (pm * 1e-3) / 1e12 if pm else None
+    e = lambda v: WIN * v * 1e-3 / (MACS_PER_CYCLE * F_HZ) * 1e12 if v else None
+    t = 2 * MACS_PER_CYCLE * F_HZ / (WIN * pm * 1e-3) / 1e12 if pm else None
     L.append(f"{name} & {fmt(pr, '.2f')} & {fmt(pm, '.2f')} & {fmt(e(pr), '.2f')} & {fmt(e(pm), '.2f')} & {fmt(t, '.2f')} \\\\")
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "power.tex"), "w").write("\n".join(L) + "\n")
@@ -343,8 +423,13 @@ for lbl, name in order + [("chip", "Full chip")]:
     if not os.path.exists(fn):
         continue
     s = json.load(open(fn))
+    # hold: worst over all 9 corners (si_hold_all.json); SI+OCV = worst of coupling factor 1 and 0
+    fh = os.path.join(ROOT, "openlane", "runs", lbl + SFX, "si_hold_all.json")
+    h = json.load(open(fh)) if os.path.exists(fh) else None
+    h_ocv = min(v for k, v in h.items() if k.endswith("_cc1")) if h else s["min_cc1_derate5"]
+    h_si = min(h.values()) if h else min(s["min_cc0_derate5"], s["min_cc1_derate5"])
     L.append(f"{name} & {s['max_cc1_derate0']:+.2f} & {s['max_cc1_derate5']:+.2f} & {s['max_cc2_derate0']:+.2f} & "
-             f"{s['max_cc2_derate5']:+.2f} & {s['min_cc1_derate5']:+.3f} & {s['min_cc0_derate5']:+.3f} \\\\")
+             f"{s['max_cc2_derate5']:+.2f} & {h_ocv:+.3f} & {h_si:+.3f} \\\\")
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "si.tex"), "w").write("\n".join(L) + "\n")
 
@@ -371,27 +456,22 @@ if cols:
          row("Clock buffers", lambda mm, r: f"{mm['design__instance__count__class:clock_buffer']:,}"),
          row("Wire length (m)", lambda mm, r: f"{mm['route__wirelength'] / 1e6:.2f}"),
          row("Vias", lambda mm, r: f"{mm['route__vias']:,}"),
-         row("Setup / hold WS (ns)", lambda mm, r: f"{r['setup_ws']:+.2f} / {r['hold_ws']:+.2f}"),
+         row("Setup / hold WS (ns)", lambda mm, r: "{:+.2f} / {:+.2f}".format(*ocv(r["label"]))),
          r"\hline", r"\end{tabular}"]
     open(os.path.join(TAB, "impl.tex"), "w").write("\n".join(L) + "\n")
 
-L = [r"\begin{tabular}{lcc}", r"\hline",
-     r"INT8 model & Digits (64-32-10) & MNIST (784-128-10) \\",
-     r" & 10 seeds & 3 seeds \\", r"\hline"]
-for key, name in (("INT8, dense", "Dense"), ("INT8, 2:4 one-shot", "2:4, one-shot pruning"),
-                  ("INT8, 2:4 fine-tuned", "2:4, fine-tuned (chip)")):
-    vd = next((v for k, v in acc.items() if k.startswith(key)), None)
-    vm = next((v for k, v in macc.items() if k.startswith(key)), None)
-    f = lambda v: f"{v[0]} $\\pm$ {v[1]}" if v else "--"
-    L.append(f"{name} & {f(vd)} & {f(vm)} \\\\")
 if "Dg" in EQB and "Mn" in EQB:
     g = lambda t, k: f"{EQB[t][k][0]:.2f} $\\pm$ {EQB[t][k][1]:.2f}"
-    L += [r"\hline",
-          rf"\multicolumn{{3}}{{l}}{{\emph{{Equal epoch budget ({EQB['Dg']['seeds']} / {EQB['Mn']['seeds']} seeds)}}}} \\",
-          f"Dense, extra epochs & {g('Dg', 'int8_dense_equal')} & {g('Mn', 'int8_dense_equal')} \\\\",
-          f"2:4, fine-tuned & {g('Dg', 'int8_sparse24_ft')} & {g('Mn', 'int8_sparse24_ft')} \\\\"]
-L += [r"\hline", r"\end{tabular}"]
-open(os.path.join(TAB, "accuracy.tex"), "w").write("\n".join(L) + "\n")
+    L = [r"\begin{tabular}{lcc}", r"\hline",
+         r"INT8 model & Digits (64-32-10) & MNIST (784-128-10) \\",
+         f" & {EQB['Dg']['seeds']} seeds, E+F = {EQB['Dg']['ep']} & "
+         f"{EQB['Mn']['seeds']} seeds, E+F = {EQB['Mn']['ep']} \\\\", r"\hline"]
+    for k, name in (("int8_dense", "Dense, E epochs"), ("int8_dense_equal", "Dense, E+F epochs"),
+                    ("int8_sparse24_oneshot", "2:4, one-shot pruning"),
+                    ("int8_sparse24_ft", "2:4, E+F (fine-tuned)")):
+        L.append(f"{name} & {g('Dg', k)} & {g('Mn', k)} \\\\")
+    L += [r"\hline", r"\end{tabular}"]
+    open(os.path.join(TAB, "accuracy.tex"), "w").write("\n".join(L) + "\n")
 
 if SCAL:
     L = [r"\begin{tabular}{lccc}", r"\hline",
@@ -555,8 +635,8 @@ if labels:
 labels = [(l, n) for l, n in [("sparse_base", "Sp\nbase"), ("sparse_cg", "Sp\nCG"), ("sparse_zscg", "Sp\nZS+CG"),
                               ("dense_base", "Dn\nbase"), ("dense_zscg", "Dn\nZS+CG")] if pw(l, "rand")]
 if labels:
-    fig, axs = plt.subplots(1, 2, figsize=(7.0, 1.8), sharey=True)
-    for ax, (wl, title) in zip(axs, (("rand", "(a) Random 2:4 workload"), ("real", "(b) MLP layer-1 workload"))):
+    fig, axs = plt.subplots(1, 2, figsize=(3.5, 1.75), sharey=True)
+    for ax, (wl, title) in zip(axs, (("rand", "(a) Random 2:4"), ("real", "(b) MLP layer 1"))):
         xs = list(range(len(labels)))
         c = [pw(l, wl, "clock") or 0 for l, _ in labels]
         s = [pw(l, wl, "sequential") or 0 for l, _ in labels]
@@ -566,11 +646,12 @@ if labels:
         ax.bar(xs, k, 0.6, bottom=[a + b for a, b in zip(c, s)], color=C_COMB, label="combinational")
         for x, l in zip(xs, labels):
             t = pw(l[0], wl)
-            ax.text(x, t + 0.25, f"{t:.1f}", ha="center", fontsize=7)
-        ax.set_xticks(xs); ax.set_xticklabels([n for _, n in labels]); ax.set_title(title, fontsize=8)
-    axs[0].set_ylabel("Power (mW) at 40 MHz")
+            ax.text(x, t + 0.25, f"{t:.1f}", ha="center", fontsize=5.5)
+        ax.set_xticks(xs); ax.set_xticklabels([n for _, n in labels], fontsize=5); ax.set_title(title, fontsize=6.5)
+        ax.tick_params(axis="y", labelsize=6)
+    axs[0].set_ylabel("Power (mW)", fontsize=6.5)
     h, l_ = axs[0].get_legend_handles_labels()
-    fig.legend(h, l_, loc="upper center", ncol=3, frameon=False, fontsize=7, bbox_to_anchor=(0.5, 1.08))
+    fig.legend(h, l_, loc="upper center", ncol=3, frameon=False, fontsize=6, bbox_to_anchor=(0.5, 1.1))
     axs[0].set_ylim(0, 1.15 * max(max(pw(l, "rand"), pw(l, "real") or 0) for l, _ in labels))
     fig.savefig(os.path.join(FIG, "power.pdf"), bbox_inches="tight"); plt.close(fig)
 

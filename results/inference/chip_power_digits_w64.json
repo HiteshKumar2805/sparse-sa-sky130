@@ -1,0 +1,21 @@
+{
+  "dataset": "digits",
+  "window_cycles": 64,
+  "run_cycles": [
+    43
+  ],
+  "windows": 6,
+  "window_power_w": [
+    0.0213,
+    0.0219,
+    0.0218,
+    0.0221,
+    0.0222,
+    0.0225
+  ],
+  "avg_window_power_w": 0.021966666666666666,
+  "energy_per_run_j": 3.514666666666666e-08,
+  "energy_per_batch_j": 1.32944e-06,
+  "energy_per_image_j": 8.309e-08,
+  "note": "one 64-clock window per NPU run of one output group per layer, scaled by the output groups per batch {'layer1': 8, 'layer2': 3}"
+}

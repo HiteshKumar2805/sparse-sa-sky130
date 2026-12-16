@@ -31,12 +31,15 @@ def main():
     ap.add_argument("kind", choices=["sparse", "dense", "chip"])
     ap.add_argument("--corner", default="max_ss_100C_1v60")
     ap.add_argument("--vec", default=os.path.join(ROOT, "results", "accuracy", "real_vectors"))
+    ap.add_argument("--vcd", action="store_true",
+                    help="dump power.vcd (with real cell delays, so glitches are included)")
+    ap.add_argument("--tag", default="", help="suffix for the output directory")
     a = ap.parse_args()
 
     run = os.path.abspath(a.run)
     nl = glob.glob(os.path.join(run, "final", "nl", "*.nl.v"))[0]
     sdf = glob.glob(os.path.join(run, "final", "sdf", a.corner, "*.sdf"))[0]
-    out = os.path.join(ROOT, "build", "sdf", f"{os.path.basename(run)}_{a.corner}")
+    out = os.path.join(ROOT, "build", "sdf", f"{os.path.basename(run)}_{a.corner}{a.tag}")
     os.makedirs(out, exist_ok=True)
 
     # netlist: rename escaped identifiers  (\a.b[3]  ->  a_b_3_)
@@ -80,7 +83,7 @@ def main():
     else:
         tb, top = os.path.join(ROOT, "tb", "tb_power.v"), "tb_power"
         extra = ["-DDENSE"] if a.kind == "dense" else []
-        run_args = ["+novcd"]
+        run_args = ["+vcd=power.vcd"] if a.vcd else ["+novcd"]
     for f in ("x.hex", "y.hex"):
         subprocess.check_call(["cp", os.path.join(a.vec, f), out])
     wsrc = "weights_dense.hex" if a.kind == "dense" else "weights.hex"

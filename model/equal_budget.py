@@ -74,9 +74,15 @@ def main():
         assert ae.check_2_4(tuned.W1) and ae.check_2_4(tuned.W2)
         Xq = ae.quant_input(Xte)
         r = {"seed": s}
-        for k, m in [("dense", dense), ("dense_equal", longer), ("sparse24_ft", tuned)]:
+        oneshot = ae.prune_model(dense)                  # 2:4 without fine-tuning
+        for k, m in [("dense", dense), ("dense_equal", longer), ("sparse24_oneshot", oneshot),
+                     ("sparse24_ft", tuned)]:
             r["float_" + k] = ae.float_acc(m, Xte, yte)
             r["int8_" + k] = ae.int_acc(ae.make_quant(m, Xcal), Xq, yte)
+        if s == 0:                                       # dense equal-budget model for the hardware runs
+            q = ae.make_quant(longer, Xcal)
+            np.savez(os.path.join(out, "quantized_dense_equal_seed0.npz"), W1q=q["W1q"], W2q=q["W2q"],
+                     b1q=q["b1q"], b2q=q["b2q"], M1=q["M1"], sh1=q["sh1"])
         runs.append(r)
         json.dump(r, open(part, "w"))
         print(json.dumps(r), flush=True)
@@ -89,7 +95,11 @@ def main():
     L = [f"| Model ({a.task}, {S} seeds) | Float | INT8 |", "|---|---|---|",
          f"| Dense, {E} epochs | {ms('float_dense')} | {ms('int8_dense')} |",
          f"| Dense, {E}+{F} epochs (equal budget) | {ms('float_dense_equal')} | {ms('int8_dense_equal')} |",
+         f"| 2:4 one-shot (no fine-tune) | {ms('float_sparse24_oneshot')} | {ms('int8_sparse24_oneshot')} |",
          f"| 2:4, {E}+{F} epochs (fine-tuned) | {ms('float_sparse24_ft')} | {ms('int8_sparse24_ft')} |"]
+    d = 100 * np.array([r["int8_dense_equal"] - r["int8_sparse24_ft"] for r in runs])
+    L.append(f"\nPaired INT8 gap (dense equal budget - 2:4), mean +- std over seeds: "
+             f"{d.mean():.2f} +- {d.std(ddof=1):.2f} points (t = {d.mean() / (d.std(ddof=1) / np.sqrt(len(d))):.1f})")
     open(os.path.join(out, "equal_budget.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 

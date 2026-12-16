@@ -1,0 +1,32 @@
+{
+  "dataset": "mnist",
+  "window_cycles": 48,
+  "run_cycles": [
+    43
+  ],
+  "windows": 16,
+  "sampled": "first 8 of 49 layer-1 passes",
+  "window_power_w": [
+    0.0197,
+    0.0196,
+    0.0197,
+    0.0196,
+    0.0198,
+    0.0201,
+    0.0202,
+    0.0211,
+    0.023,
+    0.0232,
+    0.0233,
+    0.0234,
+    0.0234,
+    0.0231,
+    0.0231,
+    0.023
+  ],
+  "avg_window_power_w": 0.02158125,
+  "energy_per_run_j": 2.5897499999999997e-08,
+  "energy_per_batch_j": 3.825276e-05,
+  "energy_per_image_j": 2.3907975e-06,
+  "note": "one 48-clock window per NPU run of one output group per layer, scaled by the output groups per batch {'layer1': 32, 'layer2': 3}"
+}

@@ -33,6 +33,12 @@ module tb_chip_prog;
                     $dumpvars(0, dut);
                     t0 = $time;
                 end
+                if (b == 0 && allmark) begin            // +allwin: every run, one VCD
+                    if (!dumping_started) begin
+                        $dumpfile("windows.vcd"); $dumpvars(0, dut); dumping_started = 1;
+                    end else $dumpon;
+                    t0 = $time;
+                end
                 sck = 1; #(SP); sck = 0;
             end
             #(SP) cs_n = 1; #(40 * HALF);
@@ -40,10 +46,13 @@ module tb_chip_prog;
     endtask
 
     reg [31:0] dummy, v, a, d;
-    integer fi, fo, n, op, run = 0, window = -1;
+    integer fi, fo, n, op, run = 0, window = -1, allwin = 0;
+    reg allmark = 0, dumping_started = 0;
 
     initial begin
         if (!$value$plusargs("window=%d", window)) window = -1;
+        // +allwin=N: dump an N-clock window after every start command into windows.vcd
+        if (!$value$plusargs("allwin=%d", allwin)) allwin = 0;
         fi = $fopen("prog.txt", "r");
         fo = $fopen("out.txt", "w");
         repeat (4) @(negedge clk);
@@ -59,6 +68,7 @@ module tb_chip_prog;
                     // reaches the NPU a few clocks later through the SPI synchronizers) and
                     // lasts 64 clocks; the longest run is < 64 cycles
                     mark = (run == window);
+                    allmark = (allwin > 0);
                     fork
                         spi(1'b0, 16'h0000, 32'd1, dummy);
                         if (mark) begin
@@ -70,6 +80,12 @@ module tb_chip_prog;
                             $finish;
                         end
                     join
+                    if (allmark) begin
+                        wait (t0 != 0);
+                        while (($time - t0) < allwin * 2 * HALF) @(posedge clk);
+                        $dumpoff;
+                        allmark = 0; t0 = 0;
+                    end
                     v = 0;
                     while (!v[1]) spi(1'b1, 16'h0004, 32'd0, v);
                     spi(1'b1, 16'h0014, 32'd0, v);

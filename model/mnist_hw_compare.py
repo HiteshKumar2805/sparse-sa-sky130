@@ -35,15 +35,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "mnist", "hw_compare"))
     ap.add_argument("--epochs", type=int, default=10)
+    ap.add_argument("--dense-npz", default=None,
+                    help="use this quantized dense model (e.g. results/mnist/quantized_dense_equal_seed0.npz "
+                         "from model/equal_budget.py) instead of retraining the 10-epoch seed-0 model")
     a = ap.parse_args()
 
     Xtr, ytr, Xte, yte = me.load_mnist()
     Xq = ae.quant_input(Xte)
     # dense model, exactly as mnist_experiment.run_seed(0): the dense training is the first RNG use
-    rng = np.random.default_rng(0)
-    dense = ae.MLP(rng, k_in=784, hid=me.HID)
-    ae.train(dense, Xtr, ytr, a.epochs, 1e-3, rng, batch=64)
-    qd = ae.make_quant(dense, Xtr[:10000])
+    if a.dense_npz:
+        qd = dict(np.load(a.dense_npz))
+        qd = {k: (int(v) if v.ndim == 0 else v) for k, v in qd.items()}
+    else:
+        rng = np.random.default_rng(0)
+        dense = ae.MLP(rng, k_in=784, hid=me.HID)
+        ae.train(dense, Xtr, ytr, a.epochs, 1e-3, rng, batch=64)
+        qd = ae.make_quant(dense, Xtr[:10000])
     qs = dict(np.load(os.path.join(ROOT, "results", "mnist", "quantized_model_seed0.npz")))
     qs = {k: (int(v) if v.ndim == 0 else v) for k, v in qs.items()}
 
@@ -56,7 +63,9 @@ def main():
         "recorded_seed0_int8_dense": rec["int8_dense"],
         "recorded_seed0_int8_24_finetuned": rec["int8_24_finetuned"],
     }
-    assert abs(res["dense_int8_acc_10k"] - rec["int8_dense"]) < 1e-9, "dense model not reproduced"
+    res["dense_model"] = a.dense_npz or f"seed 0, {a.epochs} epochs (retrained)"
+    if not a.dense_npz:
+        assert abs(res["dense_int8_acc_10k"] - rec["int8_dense"]) < 1e-9, "dense model not reproduced"
     assert abs(res["sparse_int8_acc_10k"] - rec["int8_24_finetuned"]) < 1e-9
 
     # representative tile: 16-input slice whose zero fraction over the first M images is
