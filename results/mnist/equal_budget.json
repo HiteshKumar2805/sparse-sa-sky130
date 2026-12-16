@@ -1,0 +1,51 @@
+{
+  "epochs": 10,
+  "ft_epochs": 10,
+  "runs": [
+    {
+      "seed": 0,
+      "float_dense": 0.9764,
+      "int8_dense": 0.9766,
+      "float_dense_equal": 0.9815,
+      "int8_dense_equal": 0.9814,
+      "float_sparse24_ft": 0.9797,
+      "int8_sparse24_ft": 0.9799
+    },
+    {
+      "seed": 1,
+      "float_dense": 0.9775,
+      "int8_dense": 0.9776,
+      "float_dense_equal": 0.9799,
+      "int8_dense_equal": 0.9793,
+      "float_sparse24_ft": 0.9786,
+      "int8_sparse24_ft": 0.9783
+    },
+    {
+      "seed": 2,
+      "float_dense": 0.9787,
+      "int8_dense": 0.9784,
+      "float_dense_equal": 0.9796,
+      "int8_dense_equal": 0.9798,
+      "float_sparse24_ft": 0.9785,
+      "int8_sparse24_ft": 0.9787
+    },
+    {
+      "seed": 3,
+      "float_dense": 0.9791,
+      "int8_dense": 0.979,
+      "float_dense_equal": 0.9814,
+      "int8_dense_equal": 0.9814,
+      "float_sparse24_ft": 0.9799,
+      "int8_sparse24_ft": 0.9794
+    },
+    {
+      "seed": 4,
+      "float_dense": 0.9767,
+      "int8_dense": 0.9766,
+      "float_dense_equal": 0.9812,
+      "int8_dense_equal": 0.9806,
+      "float_sparse24_ft": 0.9785,
+      "int8_sparse24_ft": 0.9787
+    }
+  ]
+}

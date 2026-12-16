@@ -53,27 +53,20 @@
 \maketitle
 
 \begin{abstract}
-Structured 2:4 sparsity, where at most two of every four consecutive weights are non-zero,
-halves the multiply work of a neural-network layer while keeping a regular data layout.
-This paper presents the design and complete open-source RTL-to-GDS implementation of a
-4$\times$4 weight-stationary systolic array with INT8 operands and 32-bit accumulators
-that exploits 2:4 sparsity by giving each processing element (PE) two multipliers and a
-pair of 4:1 operand selectors instead of four multipliers. A dense baseline with the same
-dataflow, interface and latency is implemented in the same flow, so every difference comes
-from the sparsity support alone. As a secondary feature, both arrays support zero-skip
-clock gating: zero activation bytes are not clocked into the pipeline, and every enabled
-register sits behind an integrated clock gate. All designs are implemented in the
-SkyWater SKY130 process with OpenLane~2 at \ClkMHz~MHz and signed off with nine-corner static
-timing analysis, DRC, LVS, antenna and IR-drop checks, gate-level simulation and formal
-equivalence checking. Compared with the dense baseline, the 2:4 sparse array uses
-\AreaRedBase\% less logic area and \PwRedBaseReal\% less power on a real MLP workload
-(\AreaRedZs\% and \PwRedZsReal\% with zero-skip clock gating on both). Zero-skip clock gating
-lowers the sparse array's power by a further \ZsSaveSpReal\%. On the digits MLP benchmark, 2:4
-pruning with fine-tuning and INT8 quantization costs \AccIntDense\% $\rightarrow$ \AccIntFt\%
-test accuracy on digits and \MnIntDense\% $\rightarrow$ \MnIntFt\% on MNIST. Running complete
-networks on the chip through its host interface reproduces the integer reference bit-exactly
-and classifies \MnAcc\% of the MNIST test images run (\InfAcc\% on digits), at \MnCycImg\ compute
-cycles per MNIST image (\MnIps~images/s at \ClkMHz~MHz).
+Structured 2:4 sparsity keeps at most two non-zero weights in every group of four, halving
+the multiply work of a layer while keeping a regular data layout. This paper measures what
+2:4 support saves in silicon. A 4$\times$4 INT8 weight-stationary systolic array whose
+processing elements use two multipliers and 4:1 operand selectors is compared with a dense
+baseline that has the same dataflow, interface and latency. Both are implemented from RTL to
+signed-off GDS in SKY130 with the open-source OpenLane~2 flow at \ClkMHz~MHz and checked with
+nine-corner timing, DRC, LVS, antenna, IR-drop, timing-annotated gate-level simulation and
+formal equivalence. The 2:4 array uses \AreaRedBase\% less logic area, needs a \DieRed\%
+smaller die and draws \PwRedBaseReal\% less power on a real network workload; a synthesis
+sweep keeps the area saving at \ScalRedSixteen--\ScalRedFour\% up to 16$\times$16. Area falls more than power
+because clock and register power do not shrink with the multipliers. With 2:4 fine-tuning, INT8
+MNIST accuracy stays within \EqMnGap~points of a dense network trained with the same epoch
+budget, and a complete
+2:4 network running on a full test chip reproduces the integer reference bit-exactly.
 \end{abstract}
 
 \ifdefined\usingieee
@@ -88,9 +81,10 @@ Matrix multiplication dominates the inference cost of deep neural networks (DNNs
 systolic arrays~\cite{kung1979} are the standard way to perform it in hardware: a grid of
 multiply-accumulate (MAC) processing elements passes operands to its neighbours, so each
 operand fetched from memory is reused many times. Google's TPU~\cite{jouppi2017} made the
-weight-stationary systolic array the reference design for inference accelerators.
+weight-stationary systolic array the reference design for inference
+accelerators~\cite{sze2017survey,genc2021gemmini,samajdar2018scalesim}.
 
-Many DNN weights can be removed with little loss of accuracy, but unstructured sparsity is
+Many DNN weights can be removed with little loss of accuracy~\cite{han2015learning,hoefler2021sparsity}, but unstructured sparsity is
 hard to exploit in a regular array: the non-zero positions are irregular, which needs
 index-matching logic and causes load imbalance~\cite{han2016eie}. Fine-grained
 \emph{structured} N:M sparsity~\cite{zhou2021,mishra2021} constrains every group of $M$
@@ -99,23 +93,21 @@ Ampere tensor cores~\cite{mishra2021}, every group of four weights is stored as 
 plus two 2-bit positions, and a PE needs only two multipliers per group of four inputs.
 
 This paper asks what 2:4 sparsity saves in silicon for a small INT8 systolic array, measured
-through a complete, signed-off physical implementation rather than synthesis estimates.
-The contributions are:
+through a complete, signed-off physical implementation rather than synthesis estimates. The
+central result is a controlled comparison of a sparse and a dense array; the contributions are:
 \begin{itemize}
 \item A 4$\times$4 INT8 weight-stationary systolic array with 32-bit accumulators that
   natively executes 2:4 structured-sparse layers, and a dense baseline with the same
   dataflow, interface and latency.
-\item Zero-skip clock gating as a secondary feature on both arrays: zero activations are not
-  clocked into the pipeline, and all enabled registers use integrated clock gates.
-\item A complete open-source RTL-to-GDS implementation of five array variants and a full chip
-  (SPI interface, buffers, controller, array and requantization) in SKY130, with
-  multi-corner timing, physical verification, power-grid analysis, timing-annotated
-  gate-level simulation and formal equivalence checking.
-\item A like-for-like area, power and energy comparison of sparse and dense arrays, using
-  switching activity from gate-level simulation of both random and real network data,
-  together with an accuracy study of 2:4 pruning and INT8 quantization.
-\item An end-to-end evaluation in which a complete 2:4 INT8 network runs on the chip itself,
-  with accuracy, cycle-accurate throughput and gate-level energy per inference.
+\item A like-for-like comparison of the two arrays from RTL to signed-off GDS in SKY130, with
+  multi-corner timing, physical verification, power-grid analysis, timing-annotated gate-level
+  simulation and formal equivalence, using switching activity from both random and real
+  network data, plus a synthesis sweep to 16$\times$16 that shows how the saving scales.
+\item An accuracy study of 2:4 pruning and INT8 quantization against a dense network trained
+  with the same epoch budget.
+\item As supporting evidence, zero-skip clock gating on both arrays and a full test chip (SPI
+  interface, buffers, controller, array and requantization) on which complete 2:4 INT8
+  networks run bit-exactly, with measured cycles and gate-level energy per inference.
 \end{itemize}
 
 \section{Background and Related Work}
@@ -123,14 +115,19 @@ The contributions are:
 In the weight-stationary dataflow each PE holds one weight while activations stream
 through the array and partial sums accumulate along the columns~\cite{jouppi2017,chen2017eyeriss}.
 
-\textbf{Sparse accelerators.} EIE~\cite{han2016eie} computes on compressed unstructured
-sparse matrices; Eyeriss~\cite{chen2017eyeriss} gates the datapath when an input activation
-is zero to save energy. Structured sparsity trades some flexibility for regular hardware:
+\textbf{Sparse accelerators.} EIE~\cite{han2016eie}, Cambricon-X~\cite{zhang2016cambriconx},
+SCNN~\cite{parashar2017scnn}, SparTen~\cite{gondimalla2019sparten} and
+SIGMA~\cite{qin2020sigma} compute on compressed unstructured sparse operands at the cost of
+index matching, buffering and flexible interconnect; Eyeriss~\cite{chen2017eyeriss} gates the
+datapath when an input activation is zero, and Eyeriss~v2~\cite{chen2019eyerissv2} processes
+sparse data in compressed form. Structured sparsity trades some flexibility for regular hardware:
 N:M sparsity can be learned with little accuracy loss~\cite{zhou2021}, NVIDIA Ampere supports
-2:4 sparsity in its tensor cores~\cite{mishra2021}, the systolic tensor
+2:4 sparsity in its tensor cores~\cite{mishra2021} (vector-wise sparsity for GPU tensor
+cores was proposed in~\cite{zhu2019stc}), the systolic tensor
 array~\cite{liu2020sta} and S2TA~\cite{liu2022s2ta} add density-bound block sparsity to
 systolic arrays, and
-VEGETA~\cite{jeong2023vegeta} adds N:M sparsity to CPU matrix engines.
+VEGETA~\cite{jeong2023vegeta} adds N:M sparsity to CPU matrix engines, and
+HighLight~\cite{wu2023highlight} supports hierarchical structured sparsity.
 These works report synthesis or simulation results at advanced nodes, or silicon of large
 proprietary designs. This work studies the simplest 2:4 PE and quantifies it through a
 complete, signed-off physical implementation in an open process, against an equal-function
@@ -138,23 +135,26 @@ dense baseline built in the same flow (Table~\ref{tab:prior}).
 
 \begin{table*}[t]
 \centering
-\caption{Comparison with prior systolic and sparse accelerators (qualitative: technology node,
-precision and array size differ too much for a fair comparison of absolute numbers)}
+\caption{Comparison with prior systolic and sparse accelerators (gains are each work's reported improvement over its own dense baseline; absolute numbers are
+not compared because node, precision and array size differ)}
 \label{tab:prior}
-{\footnotesize\setlength{\tabcolsep}{3pt}
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{llllllcc}
 \toprule
-Work & Technology & Precision & Compute array & Sparsity used & Result level & Same-flow dense & Open \\
- & & & & & & baseline & source \\
+Work & Technology & Precision & Compute array & Sparsity used & Result level & Gain vs.\ own dense & Open \\
+ & & & & & & (area / power) & source \\
 \midrule
 TPU v1~\cite{jouppi2017} & 28\,nm & INT8 & 256$\times$256 systolic, WS & none & silicon & -- & no \\
 Eyeriss~\cite{chen2017eyeriss} & 65\,nm & 16-bit fixed & 12$\times$14 PEs, row-stat. & zero activations (gating) & silicon & -- & no \\
 EIE~\cite{han2016eie} & 45\,nm & 16-bit fixed & 64 PEs & unstructured weights + act. & layout + simulation & -- & no \\
-STA~\cite{liu2020sta} & 16\,nm & INT8 & systolic tensor array & block (DBB) weights & synthesis & yes & no \\
-S2TA~\cite{liu2022s2ta} & 16\,nm & INT8 & systolic tensor array & DBB weights + act. & ASIC evaluation & yes & no \\
-\textbf{This work} & 130\,nm (SKY130) & INT8 / 32-bit acc. & 4$\times$4 systolic, WS & 2:4 weights + zero act. & signed-off GDS & yes & yes \\
+STA~\cite{liu2020sta} & 16\,nm & INT8 & systolic tensor array & block (DBB) weights & synthesis & 3.14$\times$ / 1.97$\times$\,$^a$ & no \\
+S2TA~\cite{liu2022s2ta} & 16\,nm & INT8 & systolic tensor array & DBB weights + act. & ASIC evaluation & -- / $>$2$\times$ energy\,$^b$ & no \\
+\textbf{This work} & 130\,nm (SKY130) & INT8 / 32-bit acc. & 4$\times$4 systolic, WS & 2:4 weights + zero act. & signed-off GDS & 1.63$\times$ / 1.25$\times$ & yes \\
 \bottomrule
-\end{tabular}}
+\end{tabular}\\[2pt]
+\parbox{0.98\textwidth}{$^a$\,Iso-throughput, over a scalar-PE systolic array; includes the
+tensor-PE gain (2.08$\times$ / 1.36$\times$ for the dense tensor array alone).
+$^b$\,Speedup and energy over a systolic array with zero-value clock gating, including activation sparsity.}}
 \end{table*}
 
 \textbf{Open-source implementation.} OpenLane~\cite{shalan2020openlane} automates an
@@ -293,7 +293,9 @@ throughput and utilization.}
 \end{table}
 Fig.~\ref{fig:layout} shows the routed layouts of the two integrated arrays and the full chip at
 the same scale, and Table~\ref{tab:impl} summarizes them. All three use the same core
-utilization target (35\%), so the die area follows the logic area: the 2:4 sparse array fits
+utilization target (35\%), so the die area follows the logic area (the \DieRed\% die
+reduction depends on this choice; the utilization-independent figure is the logic area in
+Table~\ref{tab:ppa}): the 2:4 sparse array fits
 in \DieSp~mm$^2$ against \DieDn~mm$^2$ for the dense array. The power grid uses vertical met4
 and horizontal met5 straps; signals are routed on li1 and met1--met5.
 
@@ -304,6 +306,22 @@ array without zero-skip clock gating (\AreaSpBase~vs.\ \AreaDnBase~$\mu$m$^2$) a
 less with it (\AreaSpZs~vs.\ \AreaDnZs~$\mu$m$^2$). The saving is below 50\% because the
 registers, operand selectors, accumulators and skew logic do not shrink with the multiplier
 count. All variants meet the \ClkNs~ns clock at every corner with positive hold slack.
+
+To see whether the saving depends on the array size, both arrays (zero-skip clock gating on)
+are synthesized at 4$\times$4, 8$\times$8 and 16$\times$16 with the same Yosys script and the
+typical-corner library (Table~\ref{tab:scal}; pre-placement cell area, so the values are lower
+than the signed-off areas). The reduction stays between \ScalRedSixteen\% and \ScalRedFour\%:
+both arrays grow with the number of PEs, so the saving is set by the PE design rather than by
+the array size. The 4$\times$4 synthesis figure (\ScalRedFour\%) is close to the signed-off
+\AreaRedZs\%, which supports using synthesis for the larger sizes.
+
+\begin{table}[t]
+\centering
+\caption{Synthesis-level logic area versus array size (2:4 sparse and dense arrays with
+zero-skip clock gating; sky130\_fd\_sc\_hd, typical corner)}
+\label{tab:scal}
+\fittable{\input{tables/scaling.tex}}
+\end{table}
 
 \begin{table}[t]
 \centering
@@ -380,12 +398,16 @@ array meets timing with 3.8~ns of derated setup slack instead of 0.2~ns without 
 \subsection{Accuracy}
 To check that 2:4 sparsity is usable at this precision, two MLPs are trained, pruned to 2:4
 along the input dimension, fine-tuned with a fixed mask and quantized to INT8 with integer
-requantization (Table~\ref{tab:acc}): a 64-32-10 network on the 8$\times$8 digits dataset and
+requantization~\cite{jacob2018quant} (Table~\ref{tab:acc}): a 64-32-10 network on the 8$\times$8 digits dataset and
 a 784-128-10 network on MNIST (60\,000 training and 10\,000 test images). One-shot pruning
 without fine-tuning costs accuracy (\MnIntOneShot\% vs.\ \MnIntDense\% on MNIST), but fine-tuning
 recovers it: the 2:4 INT8 networks reach \AccIntFt\% (digits) and \MnIntFt\% (MNIST), on par
-with their dense INT8 counterparts (\AccIntDense\% and \MnIntDense\%; the 2:4 networks received
-the additional fine-tuning epochs). MNIST inputs are \MnZeroInput\% zeros and \MnZeroHidden\% of the
+with their dense INT8 counterparts (\AccIntDense\% and \MnIntDense\%). Because fine-tuning
+gives the 2:4 networks extra epochs, a control trains the dense networks for the same total
+budget (lower rows of Table~\ref{tab:acc}): on MNIST over \EqMnSeeds\ seeds the dense network
+reaches \EqMnDense\% and the 2:4 network \EqMnSp\% (a gap of \EqMnGap~points), and on digits
+\EqDgDense\% and \EqDgSp\% (\EqDgGap~points). With equal training, 2:4 thus costs a small but
+non-zero amount of accuracy on these networks. MNIST inputs are \MnZeroInput\% zeros and \MnZeroHidden\% of the
 hidden activations are zero after ReLU, which is the activity that zero-skip clock gating removes.
 
 \begin{table}[t]
@@ -488,49 +510,86 @@ Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
 \end{table}
 
 \subsection{Comparison with prior work}
-In Table~\ref{tab:prior}, the TPU and Eyeriss report silicon without an equal-function dense
-baseline, and the closest structured-sparse systolic designs report 16\,nm results with
-proprietary tools. This work is smaller and in an older node, so absolute throughput and
-efficiency are not comparable; its contribution is a controlled comparison: the two arrays
-differ only in the PE and go through the same open flow to signed-off GDS, so the measured
-differences are due to the 2:4 support alone, and every step can be reproduced.
+Table~\ref{tab:prior} normalizes each structured-sparse design to its own dense baseline.
+STA-DBB reports 3.14$\times$ area and 1.97$\times$ power efficiency over a scalar systolic
+array~\cite{liu2020sta}, but 2.08$\times$ and 1.36$\times$ of that come from its tensor PE
+alone; the part due to block sparsity is about 1.51$\times$ and 1.45$\times$. The 2:4 PE here
+gives 1.63$\times$ area and 1.25$\times$ power at equal throughput, a similar area gain from a
+simpler PE and a smaller power gain, which matches the higher clock and register share of a
+4$\times$4 array. S2TA's $>$2$\times$ energy gain~\cite{liu2022s2ta} also exploits activation
+sparsity for speedup, which this array does not. The node, precision and array size differ, so
+absolute throughput and efficiency are not compared; the difference here is that both arrays go
+through the same open flow to signed-off GDS, so every number can be reproduced.
 
 \section{Discussion and Limitations}
-2:4 sparsity reduces area much more than power in this design, because a 4$\times$4 array
-is small enough that clocking and registers are a large share of the power; larger arrays and
-wider operands would let the multiplier saving dominate. Zero-skip clock gating complements
+2:4 sparsity reduces area much more than power in this design, because clocking and
+registers are a large share of the power and do not shrink with the multipliers. The synthesis
+sweep shows that the area saving does not grow with array size, since it comes from the PE; a
+larger power saving would need a PE in which the multipliers dominate, for example wider
+operands. Power was not evaluated at the larger sizes. Zero-skip clock gating complements
 sparsity: 2:4 removes half of the weight work statically, and gating removes the work of zero
 activations dynamically. The results are limited by the open-source flow: OpenSTA has no
 crosstalk-delay engine, so signal integrity is covered by the coupling-capacitance bound of
 Table~\ref{tab:si} rather than by aggressor-alignment analysis; the
 design has no scan chains for manufacturing test; and the full chip is a core intended for a
 padframe such as a multi-project-wafer harness. Power is estimated at the typical corner from
-simulated activity, not measured on silicon.
+simulated activity, not measured on silicon. Equivalence is proven for \EqyProved\% of the
+partitions, with the remainder covered by 13-cycle bounded model checking and gate-level
+simulation; the full chip meets 40\,MHz in nominal signoff but only about \SiChipFmax~MHz under
+the pessimistic crosstalk-plus-OCV bound; and all results come from one process node.
 
 \section{Conclusion}
 A 4$\times$4 INT8 weight-stationary systolic array with 2:4 structured sparsity, a dense
 baseline and zero-skip clock gating were implemented from RTL to GDS in SKY130 with an
 open-source flow and signed off with multi-corner timing, physical verification, power-grid
 analysis, gate-level simulation and formal equivalence checking. At equal throughput, the
-sparse array saves \AreaRedBase\% area and \PwRedBaseReal\% power against the dense array, and
-zero-skip clock gating saves another \ZsSaveSpReal\%, while 2:4 pruning with fine-tuning keeps
-the accuracy within \(0.2\) points of the dense INT8 network on the benchmark. All RTL,
+sparse array saves \AreaRedBase\% area and \PwRedBaseReal\% power against the dense array,
+and synthesis at 8$\times$8 and 16$\times$16 shows the area saving staying near
+\ScalRedSixteen--\ScalRedFour\%. Zero-skip clock gating saves another \ZsSaveSpReal\%, and 2:4 pruning with fine-tuning
+keeps INT8 MNIST accuracy within \EqMnGap~points of an equally trained dense network. All RTL,
 scripts and results are open.
 
-\begin{thebibliography}{10}
+\IEEEtriggeratref{8}
+\begin{thebibliography}{99}
 \bibitem{kung1979} H.~T. Kung and C.~E. Leiserson, ``Systolic arrays (for VLSI),'' in
   \emph{Sparse Matrix Proceedings 1978}, SIAM, 1979, pp.~256--282.
 \bibitem{jouppi2017} N.~P. Jouppi \emph{et al.}, ``In-datacenter performance analysis of a
   tensor processing unit,'' in \emph{Proc. ISCA}, 2017, pp.~1--12.
+\bibitem{sze2017survey} V.~Sze, Y.-H. Chen, T.-J. Yang, and J.~S. Emer, ``Efficient processing
+  of deep neural networks: A tutorial and survey,'' \emph{Proc. IEEE}, vol.~105, no.~12,
+  pp.~2295--2329, 2017.
+\bibitem{genc2021gemmini} H.~Genc \emph{et al.}, ``Gemmini: Enabling systematic deep-learning
+  architecture evaluation via full-stack integration,'' in \emph{Proc. DAC}, 2021.
+\bibitem{samajdar2018scalesim} A.~Samajdar \emph{et al.}, ``SCALE-Sim: Systolic CNN accelerator
+  simulator,'' arXiv:1811.02883, 2018.
+\bibitem{han2015learning} S.~Han, J.~Pool, J.~Tran, and W.~J. Dally, ``Learning both weights and
+  connections for efficient neural networks,'' in \emph{Proc. NeurIPS}, 2015.
+\bibitem{hoefler2021sparsity} T.~Hoefler \emph{et al.}, ``Sparsity in deep learning: Pruning and
+  growth for efficient inference and training in neural networks,'' \emph{J. Mach. Learn. Res.},
+  vol.~22, no.~241, pp.~1--124, 2021.
 \bibitem{han2016eie} S.~Han \emph{et al.}, ``EIE: Efficient inference engine on compressed deep
   neural network,'' in \emph{Proc. ISCA}, 2016, pp.~243--254.
-\bibitem{chen2017eyeriss} Y.-H. Chen, T.~Krishna, J.~S. Emer, and V.~Sze, ``Eyeriss: An
-  energy-efficient reconfigurable accelerator for deep convolutional neural networks,''
-  \emph{IEEE J. Solid-State Circuits}, vol.~52, no.~1, pp.~127--138, 2017.
 \bibitem{zhou2021} A.~Zhou \emph{et al.}, ``Learning N:M fine-grained structured sparse neural
   networks from scratch,'' in \emph{Proc. ICLR}, 2021.
 \bibitem{mishra2021} A.~Mishra \emph{et al.}, ``Accelerating sparse deep neural networks,''
   arXiv:2104.08378, 2021.
+\bibitem{chen2017eyeriss} Y.-H. Chen, T.~Krishna, J.~S. Emer, and V.~Sze, ``Eyeriss: An
+  energy-efficient reconfigurable accelerator for deep convolutional neural networks,''
+  \emph{IEEE J. Solid-State Circuits}, vol.~52, no.~1, pp.~127--138, 2017.
+\bibitem{zhang2016cambriconx} S.~Zhang \emph{et al.}, ``Cambricon-X: An accelerator for sparse
+  neural networks,'' in \emph{Proc. MICRO}, 2016.
+\bibitem{parashar2017scnn} A.~Parashar \emph{et al.}, ``SCNN: An accelerator for
+  compressed-sparse convolutional neural networks,'' in \emph{Proc. ISCA}, 2017, pp.~27--40.
+\bibitem{gondimalla2019sparten} A.~Gondimalla \emph{et al.}, ``SparTen: A sparse tensor
+  accelerator for convolutional neural networks,'' in \emph{Proc. MICRO}, 2019.
+\bibitem{qin2020sigma} E.~Qin \emph{et al.}, ``SIGMA: A sparse and irregular GEMM accelerator
+  with flexible interconnects for DNN training,'' in \emph{Proc. HPCA}, 2020.
+\bibitem{chen2019eyerissv2} Y.-H. Chen, T.-J. Yang, J.~Emer, and V.~Sze, ``Eyeriss v2: A flexible
+  accelerator for emerging deep neural networks on mobile devices,'' \emph{IEEE J. Emerg. Sel.
+  Topics Circuits Syst.}, vol.~9, no.~2, pp.~292--308, 2019.
+\bibitem{zhu2019stc} M.~Zhu, T.~Zhang, Z.~Gu, and Y.~Xie, ``Sparse tensor core: Algorithm and
+  hardware co-design for vector-wise sparse neural networks on modern GPUs,'' in
+  \emph{Proc. MICRO}, 2019.
 \bibitem{liu2020sta} Z.-G. Liu, P.~N. Whatmough, and M.~Mattina, ``Systolic tensor array: An
 efficient structured-sparse GEMM accelerator for mobile CNN inference,'' \emph{IEEE Comput.
 Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
@@ -539,13 +598,17 @@ Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
   2022.
 \bibitem{jeong2023vegeta} G.~Jeong \emph{et al.}, ``VEGETA: Vertically-integrated extensions
   for sparse/dense GEMM tile acceleration on CPUs,'' in \emph{Proc. HPCA}, 2023.
+\bibitem{wu2023highlight} Y.~N. Wu \emph{et al.}, ``HighLight: Efficient and flexible DNN
+  acceleration with hierarchical structured sparsity,'' in \emph{Proc. MICRO}, 2023.
 \bibitem{shalan2020openlane} M.~Shalan and T.~Edwards, ``Building OpenLANE: A 130nm OpenROAD-based
   tapeout-proven flow,'' in \emph{Proc. ICCAD}, 2020.
+\bibitem{wolf_yosys} C.~Wolf, ``Yosys Open SYnthesis Suite,'' https://yosyshq.net/yosys/.
 \bibitem{ajayi2019openroad} T.~Ajayi \emph{et al.}, ``Toward an open-source digital flow: First
   learnings from the OpenROAD project,'' in \emph{Proc. DAC}, 2019.
-\bibitem{wolf_yosys} C.~Wolf, ``Yosys Open SYnthesis Suite,'' https://yosyshq.net/yosys/.
 \bibitem{sky130} SkyWater Technology and Google, ``SkyWater SKY130 open-source PDK,''
   https://github.com/google/skywater-pdk.
+\bibitem{jacob2018quant} B.~Jacob \emph{et al.}, ``Quantization and training of neural networks
+  for efficient integer-arithmetic-only inference,'' in \emph{Proc. CVPR}, 2018.
 \end{thebibliography}
 
 \end{document}

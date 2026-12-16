@@ -196,6 +196,25 @@ cp results/accuracy/real_vectors/*.hex build/
 (cd build && vvp sim_dense.vvp)                 # dense baseline on the same data
 ```
 
+Equal-training-budget control (dense networks also get the fine-tuning epochs; writes
+`results/{accuracy,mnist}/equal_budget.{json,md}` only):
+
+```bash
+nix-shell -p python3Packages.numpy python3Packages.scikit-learn --run \
+  "python3 model/equal_budget.py digits && python3 model/equal_budget.py mnist"
+```
+
+Result: digits dense 97.67% vs 2:4 97.49%, MNIST (5 seeds) dense 98.05% vs 2:4 97.90% (INT8).
+
+Synthesis-level scaling sweep (sparse vs dense, ZS+CG, 4x4/8x8/16x16, sky130 tt;
+results in `results/scaling/*.stat`; 16x16 dense takes about 10 min):
+
+```bash
+cd ~/openlane2 && nix-shell --run "~/Documents/sparse_sa/scripts/scaling_sweep.sh"
+```
+
+Logic-area reduction: 39.6% (4x4), 37.7% (8x8), 37.0% (16x16).
+
 ## Post-processing stage (`rtl/postproc.v`)
 Bias add, integer requantization (16-bit multiplier + shift, rounded), ReLU or INT8 saturate, or raw
 bypass for the last layer. 4 pipeline stages, N lanes, config may change every beat.

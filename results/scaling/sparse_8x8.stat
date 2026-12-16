@@ -1,0 +1,102 @@
+
+11. Printing statistics.
+
+=== sparse_sa_top ===
+
+   Number of wires:              63593
+   Number of wire bits:         106329
+   Number of public wires:        7368
+   Number of public wire bits:   50104
+   Number of ports:                 10
+   Number of port bits:            543
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              67313
+     $scopeinfo                   1297
+     sky130_fd_sc_hd__a2111oi_0      6
+     sky130_fd_sc_hd__a211o_1       50
+     sky130_fd_sc_hd__a211oi_1     160
+     sky130_fd_sc_hd__a21bo_1       23
+     sky130_fd_sc_hd__a21boi_0     200
+     sky130_fd_sc_hd__a21o_1       623
+     sky130_fd_sc_hd__a21oi_1     3258
+     sky130_fd_sc_hd__a221o_1       77
+     sky130_fd_sc_hd__a221oi_1      75
+     sky130_fd_sc_hd__a222oi_1      95
+     sky130_fd_sc_hd__a22o_1       231
+     sky130_fd_sc_hd__a22oi_1      774
+     sky130_fd_sc_hd__a2bb2o_1      10
+     sky130_fd_sc_hd__a2bb2oi_1     57
+     sky130_fd_sc_hd__a311o_1       10
+     sky130_fd_sc_hd__a311oi_1      68
+     sky130_fd_sc_hd__a31o_1        58
+     sky130_fd_sc_hd__a31oi_1      394
+     sky130_fd_sc_hd__a32o_1       102
+     sky130_fd_sc_hd__a32oi_1       80
+     sky130_fd_sc_hd__a41o_1         3
+     sky130_fd_sc_hd__a41oi_1        8
+     sky130_fd_sc_hd__and2_0       918
+     sky130_fd_sc_hd__and3_1       724
+     sky130_fd_sc_hd__and3b_1       27
+     sky130_fd_sc_hd__and4_1       114
+     sky130_fd_sc_hd__clkinv_1    1497
+     sky130_fd_sc_hd__dfrtp_1     4807
+     sky130_fd_sc_hd__dfstp_2      400
+     sky130_fd_sc_hd__dfxtp_1     1792
+     sky130_fd_sc_hd__dlclkp_1     420
+     sky130_fd_sc_hd__dlclkp_2      64
+     sky130_fd_sc_hd__dlclkp_4      92
+     sky130_fd_sc_hd__lpflow_inputiso1p_1    723
+     sky130_fd_sc_hd__lpflow_isobufsrc_1   2046
+     sky130_fd_sc_hd__maj3_1      4321
+     sky130_fd_sc_hd__mux2_1         2
+     sky130_fd_sc_hd__mux2i_1      116
+     sky130_fd_sc_hd__mux4_2       783
+     sky130_fd_sc_hd__nand2_1     8794
+     sky130_fd_sc_hd__nand2b_1    1183
+     sky130_fd_sc_hd__nand3_1     1175
+     sky130_fd_sc_hd__nand3b_1     154
+     sky130_fd_sc_hd__nand4_1      594
+     sky130_fd_sc_hd__nand4b_1       6
+     sky130_fd_sc_hd__nor2_1      4777
+     sky130_fd_sc_hd__nor2b_1      391
+     sky130_fd_sc_hd__nor3_1      1197
+     sky130_fd_sc_hd__nor3b_1       89
+     sky130_fd_sc_hd__nor4_1        33
+     sky130_fd_sc_hd__nor4b_1       44
+     sky130_fd_sc_hd__o2111a_1       1
+     sky130_fd_sc_hd__o2111ai_1      7
+     sky130_fd_sc_hd__o211a_1       24
+     sky130_fd_sc_hd__o211ai_1     224
+     sky130_fd_sc_hd__o21a_1       601
+     sky130_fd_sc_hd__o21ai_0     3049
+     sky130_fd_sc_hd__o21ba_1       99
+     sky130_fd_sc_hd__o21bai_1     295
+     sky130_fd_sc_hd__o221a_1        2
+     sky130_fd_sc_hd__o221ai_1      11
+     sky130_fd_sc_hd__o22a_1        76
+     sky130_fd_sc_hd__o22ai_1       59
+     sky130_fd_sc_hd__o2bb2ai_1     12
+     sky130_fd_sc_hd__o311a_1       15
+     sky130_fd_sc_hd__o311ai_0      97
+     sky130_fd_sc_hd__o31a_1        48
+     sky130_fd_sc_hd__o31ai_1       79
+     sky130_fd_sc_hd__o32a_1         6
+     sky130_fd_sc_hd__o32ai_1       24
+     sky130_fd_sc_hd__o41a_1         1
+     sky130_fd_sc_hd__o41ai_1       20
+     sky130_fd_sc_hd__or3_1        223
+     sky130_fd_sc_hd__or3b_1         9
+     sky130_fd_sc_hd__or4_1         68
+     sky130_fd_sc_hd__or4b_1         1
+     sky130_fd_sc_hd__xnor2_1     9950
+     sky130_fd_sc_hd__xnor3_1     1070
+     sky130_fd_sc_hd__xor2_1      5790
+     sky130_fd_sc_hd__xor3_1       510
+
+   Area for cell type $scopeinfo is unknown!
+
+   Chip area for module '\sparse_sa_top': 598033.561600
+     of which used for sequential elements: 166674.854400 (27.87%)
+
