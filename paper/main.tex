@@ -164,8 +164,8 @@ outputs, giving a plain vector interface with latency $R+N-1$. A 16-term INT8 do
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.92\columnwidth]{figs/arch.pdf}
-\caption{The 4$\times$4 weight-stationary array. Activation groups and zero flags move east;
-32-bit partial sums move south.}
+\caption{The 4$\times$4 weight-stationary array. Weights are loaded once per tile; activation
+groups and zero flags move east and 32-bit partial sums move south to the output de-skew.}
 \label{fig:arch}
 \end{figure}
 

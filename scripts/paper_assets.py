@@ -505,30 +505,57 @@ def box(ax, x, y, w, h, text, fc="#eef3fa", ec="#333", fs=7, lw=0.7):
     ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs)
 
 
-def arrow(ax, x0, y0, x1, y1, lw=0.7, color="#333"):
-    ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=6,
+def arrow(ax, x0, y0, x1, y1, lw=0.8, color="#333"):
+    ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=7,
                                  lw=lw, color=color, shrinkA=0, shrinkB=0))
 
 
 # Fig: array architecture
-fig, ax = plt.subplots(figsize=(3.4, 2.6))
-ax.set_xlim(0, 10.5); ax.set_ylim(-0.2, 8); ax.axis("off")
-box(ax, 0.0, 1.4, 1.7, 5.4, "Input\nskew\n+\nzero\nflags", fc="#f4f4f4", fs=6.5)
+fig, ax = plt.subplots(figsize=(3.4, 3.25))
+ax.set_xlim(-1.6, 9.4); ax.set_ylim(-2.85, 8.25); ax.axis("off")
+C_W = "#777777"
+X0, DX, Y0, DY, W, H = 2.0, 1.8, 5.45, 1.5, 1.2, 0.85
+# weight-load bus (top) with one drop per column
+ax.plot([X0 - 0.3, X0 + 3 * DX + W + 0.1], [7.35, 7.35], color=C_W, lw=0.9)
+ax.text(X0 - 0.4, 7.35, "weights", fontsize=6, color=C_W, ha="right", va="center")
+ax.text(X0 + 1.5 * DX + W / 2, 7.75, "loaded once per tile, one PE per cycle", fontsize=6,
+        color=C_W, ha="center", va="center")
+# input skew + zero flags, fed by the activation vector
+box(ax, 0.0, 0.95, 1.45, 5.5, "Input\nskew\n+\nzero\nflags", fc="#f4f4f4", fs=6.5)
+arrow(ax, -1.25, 3.7, 0.0, 3.7, color=C_SP)
+ax.text(-0.65, 3.95, "$x$", fontsize=7, color=C_SP, ha="center", va="bottom")
+ax.text(-0.65, 3.45, "16$\\times$\nINT8", fontsize=5.5, color=C_SP, ha="center", va="top")
 for r in range(R):
+    y = Y0 - r * DY
+    arrow(ax, 1.45, y + 0.5, X0, y + 0.5, color=C_SP)
     for j in range(N):
-        x, y = 2.3 + j * 1.7, 5.6 - r * 1.35
-        box(ax, x, y, 1.25, 0.95, f"PE$_{{{r},{j}}}$", fc="#dbe8f7")
+        x = X0 + j * DX
+        box(ax, x, y, W, H, f"PE$_{{{r},{j}}}$", fc="#dbe8f7")
         if j < N - 1:
-            arrow(ax, x + 1.25, y + 0.55, x + 1.7, y + 0.55, color=C_SP)
+            arrow(ax, x + W, y + 0.5, x + DX, y + 0.5, color=C_SP)
         if r < R - 1:
-            arrow(ax, x + 0.62, y, x + 0.62, y - 0.4, color=C_DN)
-    arrow(ax, 1.7, 5.6 - r * 1.35 + 0.55, 2.3, 5.6 - r * 1.35 + 0.55, color=C_SP)
-box(ax, 2.3, 0.0, 6.35, 0.8, "Output de-skew", fc="#f4f4f4", fs=6.5)
+            arrow(ax, x + 0.4, y, x + 0.4, y - (DY - H), color=C_DN)
+        if r == 0:
+            ax.add_patch(FancyArrowPatch((x + 0.85, 7.35), (x + 0.85, y + H), arrowstyle="-|>",
+                                         mutation_scale=6, lw=0.7, color=C_W, ls=(0, (2, 1.5)),
+                                         shrinkA=0, shrinkB=0))
+# partial sums leave the bottom row into the de-skew, results leave the array
+box(ax, X0, -0.45, 3 * DX + W, 0.7, "Output de-skew", fc="#f4f4f4", fs=6.5)
 for j in range(N):
-    arrow(ax, 2.92 + j * 1.7, 1.55, 2.92 + j * 1.7, 0.8, color=C_DN)
-ax.text(5.5, 7.6, "weights loaded once per tile (weight-stationary)", ha="center", fontsize=6.5)
-ax.text(9.0, 5.0, "INT8\nactiv.\n+ flags\n(east)", fontsize=6, color=C_SP, ha="left", va="center")
-ax.text(9.0, 2.6, "32-bit\npsum\n(south)", fontsize=6, color=C_DN, ha="left", va="center")
+    x = X0 + j * DX
+    arrow(ax, x + 0.4, Y0 - 3 * DY, x + 0.4, 0.25, color=C_DN)
+    arrow(ax, x + 0.4, -0.45, x + 0.4, -1.05, color=C_DN)
+ax.text(X0 + 3 * DX + W + 0.15, -0.85, "$y$: 4$\\times$32-bit", fontsize=6, color=C_DN,
+        ha="left", va="center")
+# legend
+ly = -1.85
+for k, (c, t, dashed) in enumerate([(C_SP, "INT8 activations + zero flags (east)", False),
+                                    (C_DN, "32-bit partial sums (south)", False),
+                                    (C_W, "weight load", True)]):
+    yy = ly - k * 0.42
+    ax.add_patch(FancyArrowPatch((-1.2, yy), (-0.3, yy), arrowstyle="-|>", mutation_scale=6, lw=0.7,
+                                 color=c, ls=(0, (2, 1.5)) if dashed else "-", shrinkA=0, shrinkB=0))
+    ax.text(-0.15, yy, t, fontsize=6, ha="left", va="center")
 fig.savefig(os.path.join(FIG, "arch.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: PE microarchitecture, sparse vs dense (same layout: activations top, adder bottom)
