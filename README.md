@@ -48,20 +48,20 @@ Full table: `results/ppa/summary.md` (regenerate with `python3 scripts/summarize
 |---|---|---|---|---|---|
 | sparse, baseline | 228,101 | +6.49 | +0.101 | 12.60 | 11.10 |
 | sparse, clock gating only | 220,414 | +6.12 | +0.123 | 12.20 (-3.2%) | 10.80 (-2.7%) |
-| **sparse, zero-skip clock gating** | **202,923** | +0.21 | +0.111 | **9.66 (-23.3%)** | **8.79 (-20.8%)** |
+| **sparse, zero-skip clock gating** | **192,860** | +3.76 | +0.204 | **9.38 (-25.6%)** | **8.51 (-23.3%)** |
 | dense, baseline | 372,411 | +4.21 | +0.081 | 16.40 | 13.90 |
 | dense, zero-skip clock gating | 313,970 | +3.21 | +0.103 | 11.00 (-32.9%) | 9.77 (-29.7%) |
-| whole chip (SPI + buffers + array + postproc) | 639,591 | +1.34 | +0.100 | 22.3 (inference) | |
+| whole chip (SPI + buffers + array + postproc) | 646,409 | +1.12 | +0.155 | 22.0 (inference) | |
 
 2:4 sparse vs dense at the same feature level:
 
 | | Logic area | Power, random | Power, real |
 |---|---|---|---|
 | baseline (no gating) | -38.8% | -23.2% | -20.1% |
-| zero-skip clock gating | -35.4% | -12.2% | -10.0% |
+| zero-skip clock gating | -38.6% | -14.7% | -12.9% |
 
-Worst static IR drop is below 1 mV on every variant. Remaining max-slew warnings (3-21 per array,
-55 on the chip) are at the slow corner only and are included in the slack; the largest are on
+Worst static IR drop is below 1 mV on every variant. Remaining max-slew warnings (3-26 per array,
+170 on the chip, mostly under 0.1 ns over the limit) are at the slow corner only and are included in the slack; the largest are on
 the `clk` input net, which a pad driver would drive in a packaged chip.
 
 Accuracy cost of 2:4 (INT8, after fine-tuning): digits MLP 97.49% vs 97.64% dense (10 seeds),
@@ -87,10 +87,10 @@ bit-exact at gate level; array-only energy = power x 4,300 cycles x 25 ns,
 | dense, baseline / dense INT8 | 97.66% | 12.90 | 1.387 |
 | sparse, baseline / 2:4 INT8 | 97.99% | 8.50 | 0.914 (-34.1%) |
 | dense, zero-skip CG / dense INT8 | 97.66% | 7.43 | 0.799 |
-| sparse, zero-skip CG / 2:4 INT8 | 97.99% | 5.24 | 0.563 (-29.5%) |
+| sparse, zero-skip CG / 2:4 INT8 | 97.99% | 5.17 | 0.556 (-30.4%) |
 
-Gate-level energy on the final chip netlist (`results/inference/chip_power.json`): 22.3 mW average
-compute power, 84 nJ per digits image; all 128 values read back over the SPI pins match.
+Gate-level energy on the final chip netlist (`results/inference/chip_power.json`): 22.0 mW average
+compute power, 83 nJ per digits image; all 128 values read back over the SPI pins match.
 
 Verification of the final netlists (`results/signoff/verification.json`): SDF-annotated
 simulation at the slow corner passes for the sparse array, dense array and chip; partitioned
@@ -209,8 +209,8 @@ SPI slave -> host bus -> `npu_top` (buffers, controller, array, postproc). `make
 The reset synchronizer releases on the falling clock edge (last stage), which gives the reset tree
 half a clock period of removal margin; with a rising-edge release the async-reset pins failed hold.
 
-Sky130, 25 ns, zero-skip clock gating (run tag `chip_e`): 639,591 um2 logic area, 7,181 flops,
-128 ICGs, worst setup +1.34 ns, worst hold +0.100 ns, DRC 0 (route, Magic, KLayout), LVS 0,
+Sky130, 25 ns, zero-skip clock gating (run tag `chip_e`): 646,409 um2 logic area, 7,181 flops,
+128 ICGs, worst setup +1.12 ns, worst hold +0.155 ns (5% OCV derate applied), DRC 0 (route, Magic, KLayout), LVS 0,
 antenna 0. The final netlist passes the SPI-pin testbench at gate level, with SDF cell delays at
 the slow corner, and runs an MLP slice over SPI bit-exactly (`scripts/chip_power.sh`).
 
@@ -220,7 +220,13 @@ the slow corner, and runs an MLP slice over SPI bit-exactly (`scripts/chip_power
   shielded by a held register (every other PE is).
 - Zero-skip covers zero activations; a zero weight still lets the multiplier toggle with its activation.
 - Power is from a single typical corner; compare variants, not absolute mW.
-- Max-slew warnings remain at the slow corner (see Results); no SI/crosstalk analysis, DFT/scan or pad ring.
+- Max-slew warnings remain at the slow corner (see Results); no DFT/scan or pad ring.
+- OpenLane 2 applies no OCV derate when `TIME_DERATING_CONSTRAINT` is an integer (Tcl integer
+  division in `base.sdc`); the configs use `5.0`. `scripts/si_sta.sh` re-checks every final run
+  with the 5% derate and a crosstalk bound (coupling caps x2 for setup, x0 for hold). All arrays
+  pass; the full chip loses ~0.7 ns setup under the stacked bound (about 39 MHz instead of 40).
+- `RUN_POST_GRT_DESIGN_REPAIR` is off for sparse_zscg and the chip: it built a chain of ~45 wire
+  buffers on the most critical net.
 - Formal equivalence of the routed netlist is partitioned (98.8% proven) plus bounded sequential
   checking, not a complete unbounded proof.
 

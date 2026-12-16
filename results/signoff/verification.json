@@ -17,11 +17,11 @@
   "eqy": {
     "sparse_zscg": {
       "partitions": 2923,
-      "proved": 2888,
+      "proved": 2889,
       "counts": {
-        "FAIL/cec": 28,
-        "PASS/cec": 1204,
-        "PASS/pdr": 1684,
+        "FAIL/cec": 27,
+        "PASS/cec": 1148,
+        "PASS/pdr": 1741,
         "TIMEOUT/cec": 7
       }
     }
@@ -30,7 +30,7 @@
     "sparse_zscg": {
       "verdict": "BOUNDED_PASS",
       "mutant": false,
-      "seconds": 3683,
+      "seconds": 5386,
       "bmc_frames": 13,
       "inputs": 156,
       "latches": 5821,

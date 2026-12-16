@@ -9,24 +9,24 @@
       "gate_level_check": "PASS"
     },
     "sparse_zscg": {
-      "power_w": 0.00524,
-      "energy_per_image_j": 5.63298952e-07,
+      "power_w": 0.00517,
+      "energy_per_image_j": 5.55773966e-07,
       "gate_level_check": "PASS"
     },
     "dense_base": {
       "power_w": 0.0129,
-      "energy_per_image_j": 1.3867474199999999e-06,
+      "energy_per_image_j": 1.38674742e-06,
       "gate_level_check": "PASS"
     },
     "dense_zscg": {
       "power_w": 0.00743,
-      "energy_per_image_j": 7.987235139999999e-07,
+      "energy_per_image_j": 7.98723514e-07,
       "gate_level_check": "PASS"
     }
   },
   "sparse_vs_dense_energy": {
-    "baseline": -0.3410852713178293,
-    "zscg": -0.2947510094212651
+    "baseline": -0.3410852713178294,
+    "zscg": -0.3041722745625841
   },
   "accuracy": {
     "dense_int8_acc_10k": 0.9766,

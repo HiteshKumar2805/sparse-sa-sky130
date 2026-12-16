@@ -196,14 +196,19 @@ steps run unchanged. One or two iterations remove all violations without changin
 Table~\ref{tab:signoff} summarizes the signoff checks:
 \begin{itemize}
 \item \emph{Static timing}: OpenSTA at nine corners (ss/tt/ff $\times$ min/nom/max RC
-  extraction) with a 5\% on-chip-variation derate and 0.25~ns clock uncertainty; setup and hold
-  slack are the worst over all corners.
+  extraction) with 0.25~ns clock uncertainty; setup and hold slack are the worst over all
+  corners. OpenLane~2 computes its derate factor as $1-\mathit{TIME\_DERATING\_CONSTRAINT}/100$ with a Tcl \texttt{expr},
+  which in Tcl integer arithmetic is zero for the default integer value of 5, so its timing
+  repair and signoff silently run without on-chip-variation (OCV) derate. The integrated
+  2:4 ZS+CG array and the full chip were therefore re-implemented with the constraint
+  written as 5.0, which applies a 5\% early/late derate throughout; the other variants were
+  re-checked with the derate and the crosstalk bound below (Table~\ref{tab:si}).
 \item \emph{Physical verification}: DRC with Magic and KLayout, LVS with Netgen, antenna
   checks, and maximum slew, capacitance and fanout checks. The remaining slew warnings occur
-  only at the slow corner and exceed the 0.75~ns library limit by at most 0.26~ns on internal
-  nets; their delay is included in the reported slack. The largest ones (up to 0.54~ns in the
-  full chip) are on the \texttt{clk} input net itself, which a pad driver would drive in a
-  packaged chip.
+  only at the slow corner and exceed the 0.75~ns library limit by at most 0.22~ns on the
+  internal nets of the arrays and 0.37~ns in the full chip; their delay is included in the
+  reported slack. The largest one (0.65~ns) is on the \texttt{clk} input net itself, which a
+  pad driver would drive in a packaged chip.
 \item \emph{Power integrity}: static IR drop and electromigration with OpenROAD PDNSim, using
   the power from the real-workload activity.
 \item \emph{Timing-annotated simulation}: the routed netlist with SDF delays at the slow corner
@@ -281,6 +286,28 @@ real workloads (Sp: 2:4 sparse, Dn: dense, CG: clock gating, ZS: zero-skip).}
 Table~\ref{tab:signoff} lists the signoff results. Every design is DRC and LVS clean. The
 worst static IR drop of the sparse array with zero-skip clock gating is \IrSpZs~mV, below
 0.1\% of the 1.8~V supply.
+
+\begin{table}[t]
+\centering
+\caption{Timing under OCV derate and the crosstalk bound (routed, extracted parasitics)}
+\label{tab:si}
+\resizebox{\columnwidth}{!}{\input{tables/si.tex}}
+\end{table}
+Table~\ref{tab:si} bounds the effect of on-chip variation and crosstalk. The extracted
+parasitics keep the coupling capacitance between nets; for setup it is counted twice
+(Miller factor 2, as if every neighbour switched in the opposite direction) and for hold it
+is removed (factor 0, every neighbour switching in the same direction), and the 5\% derate
+is stacked on top. This bound is more pessimistic than aggressor-alignment crosstalk analysis.
+All five arrays keep positive setup and hold slack under it. The full chip keeps positive hold
+slack and, with the bound applied, closes setup at \SiChipFmax~MHz instead of 40~MHz (worst
+slack \SiChipSetup~ns). Its critical path is the wide multiply of the requantization
+stage in the NPU post-processing unit, not the systolic array.
+
+In the first implementation, design repair after global routing had inserted a chain of
+about 45 wire buffers within a 40~$\mu$m box on the most critical net of the integrated
+array, adding 7.7~ns. The final runs disable that step; the drivers are sized during
+placement and clock-tree repair, and the routed design then meets timing with 3.8~ns of
+setup slack with the derate applied, against 0.2~ns without it before.
 
 \subsection{Accuracy}
 To check that 2:4 sparsity is usable at this precision, two MLPs are trained, pruned to 2:4
@@ -397,8 +424,9 @@ Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
 is small enough that clocking and registers are a large share of the power; larger arrays and
 wider operands would let the multiplier saving dominate. Zero-skip clock gating complements
 sparsity: 2:4 removes half of the weight work statically, and gating removes the work of zero
-activations dynamically. The results are limited by the open-source flow: OpenSTA does not
-model crosstalk delay, so signal-integrity effects are covered only by the timing margin; the
+activations dynamically. The results are limited by the open-source flow: OpenSTA has no
+crosstalk-delay engine, so signal integrity is covered by the coupling-capacitance bound of
+Table~\ref{tab:si} rather than by aggressor-alignment analysis; the
 design has no scan chains for manufacturing test; and the full chip is a core intended for a
 padframe such as a multi-project-wafer harness. Power is estimated at the typical corner from
 simulated activity, not measured on silicon.

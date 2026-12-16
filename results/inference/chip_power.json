@@ -1,11 +1,11 @@
 {
   "window_power_w": [
-    0.0217,
+    0.0213,
+    0.0219,
+    0.0218,
+    0.0221,
     0.0222,
-    0.0222,
-    0.0224,
-    0.0225,
-    0.0229
+    0.0226
   ],
   "window_s": 1.6e-06,
   "run_cycles": [
@@ -16,8 +16,8 @@
     43,
     43
   ],
-  "avg_compute_power_w": 0.02231666666666667,
-  "energy_per_batch_j": 1.35072e-06,
-  "energy_per_image_j": 8.442e-08,
+  "avg_compute_power_w": 0.021983333333333337,
+  "energy_per_batch_j": 1.3299199999999999e-06,
+  "energy_per_image_j": 8.311999999999999e-08,
   "note": "64-clock windows from each start command (runs take [43] cycles); window energy is an upper bound on run energy"
 }

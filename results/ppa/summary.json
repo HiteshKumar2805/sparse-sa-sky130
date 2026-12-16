@@ -159,76 +159,76 @@
     "label": "sparse_zscg",
     "run": "sparse_zscg_e",
     "desc": "2:4 sparse, zero-skip clock gating (full)",
-    "inst_area": 213332,
+    "inst_area": 203269,
     "die_area": 607693,
-    "core_util": 0.36705,
-    "setup_ws": 0.21090862986373454,
-    "hold_ws": 0.1108361211959456,
+    "core_util": 0.349735,
+    "setup_ws": 3.755689199272715,
+    "hold_ws": 0.20433499914901404,
     "drc": 0,
     "lvs": 0,
     "antenna": 0,
-    "slew": 6,
+    "slew": 26,
     "cap": 0,
     "power": {
       "rand": {
         "sequential": {
           "internal": 0.00178,
-          "switching": 0.000378,
+          "switching": 0.000363,
           "leakage": 1.53e-08,
-          "total": 0.00216
+          "total": 0.00214
         },
         "combinational": {
-          "internal": 0.00201,
-          "switching": 0.00245,
-          "leakage": 6.81e-08,
-          "total": 0.00447
+          "internal": 0.00186,
+          "switching": 0.00238,
+          "leakage": 6.46e-08,
+          "total": 0.00424
         },
         "clock": {
-          "internal": 0.00207,
-          "switching": 0.00097,
-          "leakage": 5.68e-08,
-          "total": 0.00304
+          "internal": 0.00203,
+          "switching": 0.000968,
+          "leakage": 5.52e-08,
+          "total": 0.00299
         },
         "total": {
-          "internal": 0.00586,
-          "switching": 0.0038,
-          "leakage": 1.4e-07,
-          "total": 0.00966
+          "internal": 0.00567,
+          "switching": 0.00371,
+          "leakage": 1.35e-07,
+          "total": 0.00938
         },
-        "ir_drop_worst_v": 0.000667,
-        "em_max_current_a": 3.42e-05
+        "ir_drop_worst_v": 0.000756,
+        "em_max_current_a": 3.58e-05
       },
       "real": {
         "sequential": {
           "internal": 0.00168,
-          "switching": 0.000296,
+          "switching": 0.000285,
           "leakage": 1.58e-08,
-          "total": 0.00198
+          "total": 0.00197
         },
         "combinational": {
-          "internal": 0.00172,
-          "switching": 0.00209,
-          "leakage": 6.85e-08,
-          "total": 0.00382
+          "internal": 0.00157,
+          "switching": 0.00202,
+          "leakage": 6.53e-08,
+          "total": 0.0036
         },
         "clock": {
-          "internal": 0.00203,
-          "switching": 0.000962,
-          "leakage": 5.68e-08,
-          "total": 0.00299
+          "internal": 0.00199,
+          "switching": 0.000958,
+          "leakage": 5.52e-08,
+          "total": 0.00295
         },
         "total": {
-          "internal": 0.00544,
-          "switching": 0.00335,
-          "leakage": 1.41e-07,
-          "total": 0.00879
+          "internal": 0.00524,
+          "switching": 0.00327,
+          "leakage": 1.36e-07,
+          "total": 0.00851
         },
-        "ir_drop_worst_v": 0.000614,
-        "em_max_current_a": 3.57e-05
+        "ir_drop_worst_v": 0.000765,
+        "em_max_current_a": 3.5e-05
       }
     },
-    "logic_area": 202923.36959996974,
-    "seq_area": 37564.777600000736,
+    "logic_area": 192859.96799998023,
+    "seq_area": 37563.526400000745,
     "icg_area": 2344.748800000003,
     "n_icg": 128,
     "n_seq": 1547
@@ -393,22 +393,22 @@
     "label": "chip",
     "run": "chip_e",
     "desc": "whole chip: SPI + buffers + array (zero-skip clock gating) + postproc",
-    "inst_area": 669009,
+    "inst_area": 675827,
     "die_area": 1702600,
-    "core_util": 0.403725,
-    "setup_ws": 1.3429844283444832,
-    "hold_ws": 0.10031376013786306,
+    "core_util": 0.40784,
+    "setup_ws": 1.117422630498116,
+    "hold_ws": 0.15472779051512017,
     "drc": 0,
     "lvs": 0,
     "antenna": 0,
-    "slew": 55,
-    "cap": 1,
+    "slew": 170,
+    "cap": 0,
     "power": {
       "rand": null,
       "real": null
     },
-    "logic_area": 639590.9183998592,
-    "seq_area": 152713.96480000642,
+    "logic_area": 646408.707199579,
+    "seq_area": 152707.70880000645,
     "icg_area": 2344.748800000003,
     "n_icg": 128,
     "n_seq": 7181
