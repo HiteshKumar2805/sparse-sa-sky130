@@ -88,9 +88,12 @@ infer:
 	python3 model/infer_chip.py --out results/inference
 
 # paper: figures/tables/numbers from results/, then the PDF
+# IEEE conference format needs IEEEtran.cls: taken from nix's TeX Live when it is not installed
+# (without it the paper falls back to a plain two-column article)
+TEXSHELL := $(if $(shell kpsewhich IEEEtran.cls 2>/dev/null),sh -c,nix-shell -p "texlive.combine { inherit (texlive) scheme-medium ieeetran; }" --run)
 paper:
 	python3 scripts/paper_assets.py
-	cd paper && pdflatex -interaction=nonstopmode main.tex > /dev/null && pdflatex -interaction=nonstopmode main.tex | tail -1
+	cd paper && $(TEXSHELL) "pdflatex -interaction=nonstopmode main.tex > /dev/null && pdflatex -interaction=nonstopmode main.tex | tail -1"
 
 # post-processing stage (bias, requant, ReLU/saturate): vectors from the real quantized network + random
 # needs numpy; scikit-learn optional (falls back to random-only beats)
