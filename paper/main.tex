@@ -68,8 +68,8 @@
 \fi
 
 \begin{abstract}
-Structured 2:4 sparsity keeps at most two non-zero weights in every group of four, halving the
-multiply work while keeping a regular data layout. This paper quantifies what 2:4 support costs
+Structured 2:4 sparsity keeps at most two non-zero weights in every group of four, so a processing
+element needs only two multipliers for every four weight positions while keeping a regular data layout. This paper quantifies what 2:4 support costs
 and saves in a physical implementation. A 4-by-4 INT8 weight-stationary systolic array whose
 processing elements use two multipliers and 4:1 operand selectors is compared with a dense
 baseline of equal dataflow, interface, latency and throughput on 2:4 workloads. Both are taken
@@ -81,9 +81,8 @@ gating uses \AreaRedBase{} percent less logic area and \PwRedBaseReal{} percent 
 the first layer of a trained digits network (\PsdfRedBase{} percent with glitch-aware activity); with zero-skip clock gating on
 both arrays the savings are \AreaRedZs{} and \PwRedZsReal{} percent. Synthesis up to 16-by-16 keeps the area saving at
 \ScalRedSixteen{} to \ScalRedFour{} percent. With fine-tuning, the 2:4 INT8 MNIST network is
-\EqMnGap~points less accurate than a dense network trained with the same epoch budget. On a
-full-chip layout, complete 2:4 networks reproduce the integer reference bit-exactly in
-gate-level simulation; the chip meets \ClkMHz~MHz with the derate but has 0.66~ns negative setup
+\EqMnGap~points less accurate than a dense network trained with the same epoch budget. On the full
+chip, complete host-driven 2:4 networks reproduce the integer reference bit-exactly in simulation; the chip meets \ClkMHz~MHz with the derate but has 0.66~ns negative setup
 slack, about 39~MHz, under a first-order crosstalk estimate. No silicon was fabricated.
 \end{abstract}
 
@@ -113,7 +112,7 @@ in which each compared pair uses identical flow settings, with multi-corner timi
 physical verification, gate-level power from zero-delay and glitch-aware activity, and a
 synthesis sweep to 16$\times$16; (iii)~an accuracy study of 2:4 pruning and INT8 quantization
 against an equal-budget dense network; and (iv)~zero-skip clock gating on both arrays and a
-full-chip layout on which complete networks run bit-exactly in gate-level simulation.
+full-chip layout on which complete host-driven networks run bit-exactly in simulation.
 
 \section{Related Work}
 EIE~\cite{han2016eie}, Cambricon-X~\cite{zhang2016cambriconx}, SCNN~\cite{parashar2017scnn}
@@ -252,8 +251,7 @@ switching activity of a gate-level simulation: (i)~random 2:4 data (47.7\% zero 
 (ii)~the first layer of the trained digits MLP on 64 test images (49.3\% zero bytes),
 64 vectors streamed over a 72-cycle window. The simulation is zero-delay and covers the array
 only (no I/O or SPI). OpenSTA groups power into clock (clock-tree buffers and clock gates),
-sequential (flip-flops, including their clock pins) and combinational (all other logic,
-including multipliers, adders and multiplexers). Energy per MAC is $P \times 72 \times 25$~ns over
+sequential (flip-flops, including their clock pins) and combinational (all other logic). Energy per MAC is $P \times 72 \times 25$~ns over
 4,096 dense-equivalent MACs, TOPS/W is $2 \times 4{,}096$ over it; both arrays run the same
 useful (nonzero-weight) MACs, so ratios hold per useful MAC. Power is estimated, not measured.
 
@@ -279,9 +277,8 @@ no timing constraints, tt cell areas) gives 138,194 vs.\ 228,766, 598,034 vs.\ 9
 2,488,987 vs.\ 3,950,164~$\mu$m$^2$ at 4$\times$4, 8$\times$8 and 16$\times$16, reductions of
 \ScalRedFour\%, \ScalRedEight\% and \ScalRedSixteen\%:
 the saving is set by the PE and does not grow with size. These pre-placement 4$\times$4 areas are 28\%
-(sparse) and 23\% (dense) below the routed zero-skip logic areas of Table~\ref{tab:res}, which add clock-tree buffers (460
-vs.\ 547), timing-repair buffers (2,767 vs.\ 4,184) and come from OpenLane's own synthesis; we did
-not separate these contributions. Larger arrays were not laid out.
+(sparse) and 23\% (dense) below the routed logic areas of Table~\ref{tab:res}, which add clock-tree (460
+vs.\ 547) and repair buffers (2,767 vs.\ 4,184) and use OpenLane's own synthesis. Larger arrays were not laid out.
 
 \begin{table}[t]
 \centering
@@ -305,19 +302,20 @@ and the final flow a further 2.7\% of power and 5.7\% of area. There is no such 
 so the sparse figures include the flow change; sparse-vs-dense ratios are within one configuration. In the routed zero-skip sparse netlist, 1,540 of 1,547 flip-flops are
 clocked through the 128 clock gates (the other 7 carry the valid pipeline), and adding zero-skip
 to clock gating lowers combinational power from 4.99 to 3.60~mW (Fig.~\ref{fig:power}), consistent
-with fewer multiplier transitions. Zero-delay RTL simulation of the same window counts, summed over all multipliers, the value
-changes and bit transitions of each multiplier's selected activation operand and of its product
-(x/z excluded). Zero-skip removes the change to zero and back on each zero beat: operand changes to zero fall
+with fewer multiplier transitions. Zero-delay RTL simulation of the 72-cycle window totals, over all multipliers, the value changes
+and bit transitions of each selected 8-bit activation operand and 16-bit product, excluding the
+initial value and x/z; a change to zero goes from non-zero to 0. Per multiplier per cycle, operand
+bit transitions fall from 2.61 to 1.88 (sparse) and 1.98 to 1.44 (dense). Zero-skip removes the change to zero and back on each zero beat: operand changes to zero fall
 from 391 to 25 (sparse, 32 multipliers) and 596 to 37 (dense, 64), all left at PE$_{0,0}$. They
-were only 24\% of operand changes; changes between nonzero values remain, so operand and product
+were only 24\% of all operand value changes; changes between nonzero values remain, so total operand and product
 bit transitions fall only 28\% and 34\%. The best array needs \EpmSpZsReal~pJ per dense-equivalent MAC
 (\TopsSpZsReal~TOPS/W), a peak figure for continuous streaming.
 
 \emph{Glitch power.} Re-simulating the base pair with typical-corner cell delays from SDF
 (inertial, no interconnect delays) raises the real-workload power to \PsdfSpBaseReal~mW (sparse)
 and \PsdfDnBaseReal~mW (dense), +\PsdfIncSpBase\% and +\PsdfIncDnBase\%, almost entirely in
-combinational logic; the 2:4 saving becomes \PsdfRedBase\%. This is a sensitivity analysis, not a bound: it
-indicates that the zero-delay figures underestimate power and the 2:4 saving.
+combinational logic; the 2:4 saving becomes \PsdfRedBase\%. This sensitivity analysis, not a bound,
+indicates that zero-delay figures underestimate power and the 2:4 saving.
 
 \begin{figure}[t]
 \centering
@@ -334,8 +332,8 @@ Sp: 2:4 sparse, Dn: dense, CG: clock gating, ZS: zero-skip).}
 \label{tab:signoff}
 \fittable{\input{tables/signoff.tex}}
 \end{table}
-Every design is DRC and LVS clean with no antenna violations (Table~\ref{tab:signoff}). Table~\ref{tab:signoff}
-gives two static IR-drop figures from OpenROAD PDNSim at the typical corner and 1.8~V: from the
+Every design is DRC and LVS clean with no antenna violations (Table~\ref{tab:signoff}), which
+also gives two static IR-drop figures from OpenROAD PDNSim at the typical corner and 1.8~V: from the
 real-workload average power (act., worst \IrSpZs~mV) and from OpenLane's vectorless default
 activity (vl., worst 25.3~mV or 1.4\% on the dense baseline). The methods differ and are not
 comparable; the chip has only the vectorless figure. No dynamic IR drop was analyzed.
@@ -346,8 +344,8 @@ twice for setup and once or not at all for hold, with the derate on top. It is n
 bound, since the effective switch factor can exceed 2~\cite{kahng2000switch}, and it is not
 aggressor-alignment crosstalk analysis. All arrays keep positive slack under it, the thinnest
 being 3~ps of hold on the sparse baseline. The chip has $\SiChipSetup$~ns setup slack under the combined estimate, i.e.\
-$f_{\max}\approx$~\SiChipFmax~MHz; its critical path is the requantization multiplier, not the
-array. 40~MHz closure is therefore not claimed under this crosstalk estimate.
+$f_{\max}\approx$~\SiChipFmax~MHz, so 40~MHz closure is not claimed under it; its critical path is the requantization multiplier, not the
+array.
 
 \begin{table}[t]
 \centering
@@ -409,31 +407,27 @@ SPI-limited throughput (images/s) & \InfSpiIps & \MnSpiIps \\
 \end{table}
 
 Both networks run end to end (Table~\ref{tab:infer}) on the RTL of the NPU core, driven
-through its internal bus by a host program. Execution is host-driven: the chip performs the MACs, bias, requantization and ReLU of each pass,
+through its internal bus by a host program: the chip performs the MACs, bias, requantization and ReLU of each pass,
 while the host tiles the layers, loads every operand and feeds the hidden activations back for the
 second layer; the chip is not an autonomous multi-layer engine. One
 batch per dataset also runs through the SPI pins of the routed gate-level netlist and returns
 the expected values. \emph{Bit-exact} means every hidden activation and logit equals the integer reference model
-(same INT8/INT32 arithmetic in Python): evidence for these inputs, not a proof. A full-batch run takes 43
-cycles (16 weight load, 16 input beats, 11 pipeline and post-processing); utilization
+(same INT8/INT32 arithmetic): evidence for these inputs, not a proof. A full-batch run takes 43
+cycles; utilization
 (dense-equivalent MACs over 64 per cycle) is about \MnUtil\% as loading does not overlap streaming. Energy is taken from the routed chip netlist over a
 \ChipWin-cycle window per run (zero-delay), for all digits passes and, for MNIST, 8 of 49
 first-layer passes scaled to 49; it covers the whole chip, unlike the array-only energy below,
 so the two are not directly comparable. Chip TOPS/W is $2\times$ the dense-equivalent MACs per
 image (\InfMacs\ digits, \MnMacs\ MNIST) over the chip energy per image; the achieved
-\MnTopsAch~TOPS/W is far below the array's streaming figure because of the low utilization and
-the buffers, control and SPI logic it includes. The host link limits
-throughput: each 32-bit word is one 56-SCK SPI frame (8-bit command, 16-bit address, 32-bit
-data) at SCK $=$ clk/12 (3.33~MHz), i.e.\ 672 system-clock cycles at \ClkMHz~MHz. The
-\MnHostWordsImg\ words per MNIST image (weights, parameters, inputs and read-backs of every
-pass, plus four control words per run) thus take 0.15~s, or \MnSpiIps~images/s counting
+\MnTopsAch~TOPS/W is far below the array's streaming figure (low utilization; buffers, control and SPI included). The host link limits
+throughput: each 32-bit word is one 56-SCK SPI frame at SCK $=$ clk/12 (3.33~MHz), i.e.\ 672 system-clock cycles at \ClkMHz~MHz. The
+\MnHostWordsImg\ words per MNIST image (weights, parameters, inputs, read-backs, control) take 0.15~s, or \MnSpiIps~images/s counting
 transfer time only.
 
 For a like-for-like MNIST comparison each array runs its own seed-0 model (the dense one with
 the equal epoch budget) at the same \MnCycImg\ cycles per image, with power from a representative
 first-layer tile that all four layouts reproduce bit-exactly (Table~\ref{tab:mnisthw}). The 2:4 array needs
-\HcRedBase\% less energy per image without zero-skip and \HcRedZs\% less with it
-(\HcESpZs\ vs.\ \HcEDnZs~$\mu$J), at \HcAccDiff~points lower accuracy (\HcAccSp\% vs.\
+\HcRedBase\% less energy per image without zero-skip and \HcRedZs\% less with it, at \HcAccDiff~points lower accuracy (\HcAccSp\% vs.\
 \HcAccDn\% on 10,000 images). MNIST accuracies differ by scope only: five-seed mean \EqMnSp\% (Table~\ref{tab:acc}),
 seed-0 model on 10,000 images \HcAccSp\%, and on the first \MnImages\ \MnAcc\% (Table~\ref{tab:infer}, equal to software).
 
@@ -459,8 +453,8 @@ Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
 In STA-DBB~\cite{liu2020sta}, block sparsity adds roughly 1.5$\times$ area and 1.45$\times$
 power efficiency beyond its dense tensor PE (indicative). The 2:4 PE here gives \GainArea$\times$
 and \GainPw$\times$ (\GainPwSdf$\times$ with glitch power): a comparable area gain and a smaller
-power gain, as clock and registers dominate a 4$\times$4 array. S2TA~\cite{liu2022s2ta} also uses
-activation sparsity for speedup; this array does not.
+power gain, as clock and registers dominate a 4$\times$4 array. S2TA~\cite{liu2022s2ta} also exploits
+activation sparsity; this array does not.
 
 \section{Discussion and Limitations}
 No silicon was fabricated; power is estimated, mostly from zero-delay activity; crosstalk is
@@ -469,9 +463,9 @@ scan or pad ring; equivalence is partly proven for the sparse array only; and th
 covers two small MLPs, one array size and one node.
 
 \section{Conclusion}
-A 4$\times$4 INT8 systolic array with 2:4 structured sparsity and a dense baseline were taken
-from RTL to routed GDS in SKY130 with an open-source flow. Comparing pairs built with
-identical flow settings at equal dense-equivalent throughput on 2:4 workloads, the sparse array without zero-skip clock gating
+A 4$\times$4 INT8 systolic array with 2:4 structured sparsity and a dense
+baseline were taken from RTL to routed GDS in SKY130 with an open-source flow. With identical flow
+settings and equal dense-equivalent throughput, the sparse array without zero-skip clock gating
 uses \AreaRedBase\% less logic area and \PwRedBaseReal\% less estimated power (\PsdfRedBase\% with
 glitch power); with zero-skip clock gating on both arrays the savings are \AreaRedZs\% and
 \PwRedZsReal\%, and synthesis keeps the area saving at \ScalRedSixteen--\ScalRedFour\% up to
@@ -504,16 +498,16 @@ accuracy. Sources, data and reports: \RepoURL.
   2021, arXiv:\allowbreak 2104.08378. [Online]. Available: \url{https://arxiv.org/abs/2104.08378}
 
 \bibitem{zhang2016cambriconx} S.~Zhang \emph{et al.}, ``Cambricon-X: An accelerator for sparse
-  neural networks,'' in \emph{Proc. MICRO}, 2016.
+  neural networks,'' in \emph{Proc. MICRO}, 2016, pp.~1--12.
 
 \bibitem{parashar2017scnn} A.~Parashar \emph{et al.}, ``SCNN: An accelerator for
   compressed-sparse convolutional neural networks,'' in \emph{Proc. ISCA}, 2017, pp.~27--40.
 
 \bibitem{qin2020sigma} E.~Qin \emph{et al.}, ``SIGMA: A sparse and irregular GEMM accelerator
-  with flexible interconnects for DNN training,'' in \emph{Proc. HPCA}, 2020.
+  with flexible interconnects for DNN training,'' in \emph{Proc. HPCA}, 2020, pp.~58--70.
 
 \bibitem{albericio2016cnvlutin} J.~Albericio \emph{et al.}, ``Cnvlutin: Ineffectual-neuron-free
-  deep neural network computing,'' in \emph{Proc. ISCA}, 2016.
+  deep neural network computing,'' in \emph{Proc. ISCA}, 2016, pp.~1--13.
 
 \bibitem{chen2017eyeriss} Y.-H. Chen, T.~Krishna, J.~S. Emer, and V.~Sze, ``Eyeriss: An
   energy-efficient reconfigurable accelerator for deep convolutional neural networks,''
@@ -525,39 +519,39 @@ Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
 
 \bibitem{liu2022s2ta} Z.-G. Liu, P.~N. Whatmough, Y.~Zhu, and M.~Mattina, ``S2TA: Exploiting
   structured sparsity for energy-efficient mobile CNN acceleration,'' in \emph{Proc. HPCA},
-  2022.
+  2022, pp.~573--586.
 
 \bibitem{jeong2023vegeta} G.~Jeong \emph{et al.}, ``VEGETA: Vertically-integrated extensions
-  for sparse/\allowbreak dense GEMM tile acceleration on CPUs,'' in \emph{Proc. HPCA}, 2023.
+  for sparse/\allowbreak dense GEMM tile acceleration on CPUs,'' in \emph{Proc. HPCA}, 2023, pp.~259--272.
 
 \bibitem{wu2023highlight} Y.~N. Wu \emph{et al.}, ``HighLight: Efficient and flexible DNN
-  acceleration with hierarchical structured sparsity,'' in \emph{Proc. MICRO}, 2023.
+  acceleration with hierarchical structured sparsity,'' in \emph{Proc. MICRO}, 2023, pp.~1106--1120.
 
 \bibitem{shalan2020openlane} M.~Shalan and T.~Edwards, ``Building OpenLANE: A 130nm OpenROAD-based
-  tapeout-proven flow,'' in \emph{Proc. ICCAD}, 2020.
+  tapeout-proven flow,'' in \emph{Proc. ICCAD}, 2020, pp.~1--6.
 
 \bibitem{wolf_yosys} C.~Wolf, J.~Glaser, and J.~Kepler, ``Yosys---A free Verilog synthesis
   suite,'' in \emph{Proc. Austrochip}, 2013.
 
 \bibitem{ajayi2019openroad} T.~Ajayi \emph{et al.}, ``Toward an open-source digital flow: First
-  learnings from the OpenROAD project,'' in \emph{Proc. DAC}, 2019.
+  learnings from the OpenROAD project,'' in \emph{Proc. DAC}, 2019, pp.~1--4.
 
-\bibitem{sky130} SkyWater Technology and Google, ``SkyWater SKY130 open-source PDK,''
-  GitHub repository. [Online]. Available: \url{https://github.com/google/skywater-pdk}
+\bibitem{sky130} SkyWater Technology and Google, ``SkyWater SKY130 open-source PDK.''
+  Accessed: Dec.~17, 2026. [Online]. Available: \url{https://github.com/google/skywater-pdk}
 
-\bibitem{opensta} Parallax Software, ``OpenSTA static timing analyzer,''
-  GitHub repository. [Online]. Available: \url{https://github.com/parallaxsw/OpenSTA}
+\bibitem{opensta} Parallax Software, ``OpenSTA static timing analyzer.''
+  Accessed: Dec.~17, 2026. [Online]. Available: \url{https://github.com/parallaxsw/OpenSTA}
 
 \bibitem{magic} J.~K. Ousterhout, G.~T. Hamachi, R.~N. Mayo, W.~S. Scott, and G.~S. Taylor, ``Magic: A VLSI layout system,'' in
-  \emph{Proc. DAC}, 1984.
+  \emph{Proc. DAC}, 1984, pp.~152--159.
 
-\bibitem{klayout} M.~K\"offerlein, ``KLayout.'' [Online]. Available: \url{https://www.klayout.de}
+\bibitem{klayout} M.~K\"offerlein, ``KLayout.'' Accessed: Dec.~17, 2026. [Online]. Available: \url{https://www.klayout.de}
 
 \bibitem{yosyshq_eqy} YosysHQ, ``EQY and SymbiYosys: equivalence and formal checking front-ends
-  for Yosys,'' GitHub repositories. [Online]. Available: \url{https://github.com/YosysHQ/eqy}, \url{https://github.com/YosysHQ/sby}
+  for Yosys.'' Accessed: Dec.~17, 2026. [Online]. Available: \url{https://github.com/YosysHQ}
 
 \bibitem{kahng2000switch} A.~B. Kahng, S.~Muddu, and E.~Sarto, ``On switch factor based analysis
-  of coupled RC interconnects,'' in \emph{Proc. DAC}, 2000.
+  of coupled RC interconnects,'' in \emph{Proc. DAC}, 2000, pp.~79--84.
 
 \bibitem{alpaydin1998digits} E.~Alpaydin and C.~Kaynak, ``Optical recognition of handwritten
   digits,'' UCI Machine Learning Repository, 1998, doi: 10.24432/C50P49.
@@ -566,7 +560,7 @@ Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
   applied to document recognition,'' \emph{Proc. IEEE}, vol.~86, no.~11, pp.~2278--2324, 1998.
 
 \bibitem{jacob2018quant} B.~Jacob \emph{et al.}, ``Quantization and training of neural networks
-  for efficient integer-arithmetic-only inference,'' in \emph{Proc. CVPR}, 2018.
+  for efficient integer-arithmetic-only inference,'' in \emph{Proc. CVPR}, 2018, pp.~2704--2713.
 
 \end{thebibliography}
 
