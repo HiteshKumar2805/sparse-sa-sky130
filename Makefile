@@ -12,7 +12,7 @@ RTL   := rtl/cg_cells.v rtl/sparse_pe.v rtl/sparse_array.v rtl/sparse_sa_top.v
 RTL_D := rtl/cg_cells.v rtl_dense/dense_pe.v rtl_dense/dense_array.v rtl_dense/dense_sa_top.v
 
 .PHONY: all model sim sim-both sim-dense sim-dense-both sim-all \
-        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl infer paper clean
+        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl infer paper newpaper clean
 
 all: sim-all
 
@@ -94,6 +94,12 @@ TEXSHELL := $(if $(shell kpsewhich IEEEtran.cls 2>/dev/null),sh -c,nix-shell -p 
 paper:
 	python3 scripts/paper_assets.py
 	cd paper && $(TEXSHELL) "pdflatex -interaction=nonstopmode main.tex > /dev/null && pdflatex -interaction=nonstopmode main.tex | tail -1"
+
+# single-design paper (paper/newpaper.tex): same numbers and tables, plus the chip block diagram
+newpaper:
+	python3 scripts/paper_assets.py
+	python3 scripts/newpaper_figs.py
+	cd paper && $(TEXSHELL) "pdflatex -interaction=nonstopmode newpaper.tex > /dev/null && pdflatex -interaction=nonstopmode newpaper.tex | tail -1"
 
 # post-processing stage (bias, requant, ReLU/saturate): vectors from the real quantized network + random
 # needs numpy; scikit-learn optional (falls back to random-only beats)

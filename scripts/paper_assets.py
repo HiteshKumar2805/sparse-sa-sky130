@@ -604,12 +604,12 @@ fig, ax = plt.subplots(figsize=(7.0, 1.8))
 ax.set_xlim(0, 21); ax.set_ylim(-0.3, 5.6); ax.axis("off")
 top = ["RTL\n(Verilog)", "Synthesis\n(Yosys)", "Floorplan\n+ PDN", "Placement\n+ repair", "CTS\n+ timing repair",
        "Global\nrouting"]
-bot = ["Detailed\nrouting", "Antenna ECO\n(this work)", "RC\nextraction", "Signoff: STA,\nDRC, LVS, IR drop",
+bot = ["Detailed\nrouting", "Antenna ECO\n(this work)", "RC\nextraction", "Checks: STA,\nDRC, LVS, IR drop",
        "GDSII"]
 bw, gap = 2.9, 0.62
 for i, t in enumerate(top):
     x = 0.1 + i * (bw + 0.62)
-    box(ax, x, 4.0, bw, 1.3, t, fc="#dbe8f7", fs=6.5)
+    box(ax, x, 4.0, bw, 1.3, t, fc="#dbe8f7", fs=7.5)
     if i < len(top) - 1:
         arrow(ax, x + bw, 4.65, x + bw + 0.62, 4.65)
 xr = 0.1 + (len(top) - 1) * (bw + 0.62)
@@ -617,14 +617,14 @@ bw2, gap2 = 3.4, 0.7
 xs2 = [xr + bw - bw2 - i * (bw2 + gap2) for i in range(len(bot))]
 arrow(ax, xr + bw / 2, 4.0, xs2[0] + bw2 / 2, 3.2)
 for i, (x, t) in enumerate(zip(xs2, bot)):
-    box(ax, x, 1.9, bw2, 1.3, t, fc="#fff3c4" if "ECO" in t else ("#e3f1e0" if i >= 3 else "#dbe8f7"), fs=6.5)
+    box(ax, x, 1.9, bw2, 1.3, t, fc="#fff3c4" if "ECO" in t else ("#e3f1e0" if i >= 3 else "#dbe8f7"), fs=7.5)
     if i < len(bot) - 1:
         arrow(ax, x, 2.55, x - gap2, 2.55)
 ax.add_patch(FancyBboxPatch((0.1, -0.25), 20.75, 1.5, boxstyle="round,pad=0.02,rounding_size=0.1",
                             fc="#f6f6f6", ec="#888", lw=0.6, ls="--"))
 ax.text(10.5, 0.5, "Verification and power: golden model + RTL testbenches; gate-level and SDF simulation;\n"
-        "equivalence (EQY + BMC); OpenSTA power from gate-level activity; OCV / crosstalk bound",
-        ha="center", va="center", fontsize=6.3)
+        "equivalence (EQY + BMC); OpenSTA power from gate-level activity; OCV derate and crosstalk estimate",
+        ha="center", va="center", fontsize=7.5)
 fig.savefig(os.path.join(FIG, "flow.pdf"), bbox_inches="tight"); plt.close(fig)
 
 # Fig: routed layouts at the same scale (scripts/render_layout.py -> build/layout/<run>.png, 1 px = 1 um)
