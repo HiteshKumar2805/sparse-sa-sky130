@@ -69,22 +69,19 @@
 
 \begin{abstract}
 Structured 2:4 sparsity keeps at most two non-zero weights in every group of four, so a processing
-element needs only two multipliers for every four weight positions while keeping a regular data layout. This paper presents the complete RTL-to-GDS
-implementation of a 4-by-4 INT8 weight-stationary systolic array that executes 2:4-sparse layers
-natively, in the SKY130 130~nm process with the open-source OpenLane~2 flow at \ClkMHz~MHz. Each
-processing element stores two INT8 weights with 2-bit positions and uses two 4:1 operand
-selectors and two multipliers; zero-skip clock gating holds multiplier operands and gates
-register clocks on zero activations. The array is integrated into a full chip with an SPI host
-interface, operand buffers, a controller and a requantization pipeline. All layouts are DRC and
-LVS clean with no antenna violations and meet \ClkMHz~MHz at nine corners with a 5 percent
-on-chip-variation derate; under a first-order crosstalk estimate the chip has 0.66~ns negative
-setup slack, about 39~MHz. Against a dense array with the same dataflow, interface and flow
-settings, the 2:4 array uses \AreaRedBase{} percent less logic area and \PwRedBaseReal{} percent
-less estimated power on the first layer of a trained digits network, and \AreaRedZs{} and
-\PwRedZsReal{} percent less with zero-skip clock gating on both. A 2:4-pruned INT8 MNIST network
-is \EqMnGap~points less accurate than an equal-budget dense network, and complete digits and
-MNIST networks run on the chip bit-exactly in simulation, driven by a host that tiles the layers and loads every operand. No silicon was fabricated; RTL,
-scripts and reports are open source.
+element needs only two multipliers for every four weight positions while keeping a regular data
+layout. This paper presents the complete RTL-to-GDS implementation, in SKY130 with the
+open-source OpenLane~2 flow at \ClkMHz~MHz, of a 4-by-4 INT8 weight-stationary systolic array
+that executes 2:4 layers natively, with two 4:1 operand selectors and two multipliers per
+processing element and zero-skip clock gating, integrated into a full chip with an SPI host
+interface, buffers, a controller and a requantization pipeline. All layouts are DRC and LVS clean
+and meet \ClkMHz~MHz at nine corners with a 5 percent on-chip-variation derate; under a
+first-order crosstalk estimate the chip has 0.66~ns negative setup slack, about 39~MHz. Against a
+dense array with the same dataflow and flow settings, the 2:4 array uses \AreaRedBase{} and
+\PwRedBaseReal{} percent less logic area and estimated power, and \AreaRedZs{} and \PwRedZsReal{}
+percent less with zero-skip clock gating on both. The 2:4 INT8 MNIST network is \EqMnGap~points
+less accurate than an equal-budget dense one, and host-driven digits and MNIST networks run on
+the chip bit-exactly in simulation. No silicon was fabricated; all sources are open.
 \end{abstract}
 
 \ifdefined\usingieee
@@ -95,52 +92,41 @@ systolic array, 2:4 structured sparsity, RTL-to-GDS, DNN accelerator, clock gati
 
 \section{Introduction}
 Matrix multiplication dominates the inference cost of deep neural networks (DNNs), and
-systolic arrays~\cite{kung1979} perform it efficiently by passing operands between neighboring
-multiply-accumulate (MAC) processing elements (PEs). Google's TPU~\cite{jouppi2017} made the
-weight-stationary systolic array a widely used inference design~\cite{sze2017survey}.
+weight-stationary systolic arrays~\cite{kung1979,jouppi2017} perform it efficiently by passing
+operands between neighboring multiply-accumulate (MAC) processing elements (PEs)~\cite{sze2017survey}.
 Many weights can be removed with little accuracy loss~\cite{han2015learning}, but unstructured
-sparsity needs index matching and causes load imbalance in a regular array~\cite{han2016eie}.
-Fine-grained \emph{structured} N:M sparsity~\cite{zhou2021,mishra2021} allows at most $N$
-non-zeros in every $M$ consecutive weights; with 2:4, as in NVIDIA Ampere tensor
-cores~\cite{mishra2021}, each group of four weights is two values plus two 2-bit positions, and
-a PE needs two multipliers per four inputs.
+sparsity needs index matching and causes load imbalance~\cite{han2016eie}. Structured N:M
+sparsity~\cite{zhou2021,mishra2021} allows at most $N$ non-zeros in every $M$ consecutive
+weights; with 2:4, as in NVIDIA Ampere tensor cores~\cite{mishra2021}, a group of four weights is
+two values plus two 2-bit positions, and a PE needs two multipliers per four inputs.
 
-Published sparse accelerators are mostly evaluated at synthesis level or as large proprietary
-silicon, so the physical cost and benefit of the simplest 2:4 PE (selectors, index storage,
-clock tree, timing repair, power grid) is rarely visible. This paper takes such an array through
-a complete, open and reproducible RTL-to-GDS flow and reports everything that flow produces.
-The contributions are:
-\begin{itemize}
-\item a 4$\times$4 INT8 weight-stationary systolic array with 32-bit accumulation that executes
-2:4 layers natively, with zero-skip clock gating, and a full chip around it (SPI host
-interface, buffers, controller, requantization pipeline);
-\item routed, DRC/LVS-clean SKY130 layouts with nine-corner timing under an on-chip-variation
-derate, a crosstalk estimate, IR-drop analysis, timing-annotated gate-level simulation and
-partial formal equivalence;
-\item gate-level power on a real workload, with switching activity and flow effects separated,
-against a dense array of identical dataflow and flow settings;
-\item an accuracy study of 2:4 pruning with INT8 quantization, and end-to-end inference of
-complete networks that matches the integer reference bit-exactly.
-\end{itemize}
+Sparse accelerators are mostly evaluated at synthesis level or as large proprietary silicon, so
+the physical cost of the simplest 2:4 PE (selectors, index storage, clock tree, timing repair,
+power grid) is rarely visible. This paper takes such an array through a complete, open RTL-to-GDS
+flow. The contributions are (i)~a 4$\times$4 INT8 weight-stationary array with 32-bit
+accumulation that executes 2:4 layers natively, with zero-skip clock gating, inside a full chip
+(SPI host interface, buffers, controller, requantization); (ii)~routed, DRC/LVS-clean SKY130
+layouts with nine-corner timing under an on-chip-variation derate, a crosstalk estimate, IR drop,
+timing-annotated gate-level simulation and partial formal equivalence; (iii)~gate-level power on
+a real workload against a dense array of identical dataflow and flow settings, with switching
+activity and flow effects separated; and (iv)~2:4 INT8 accuracy and host-driven end-to-end
+inference that matches the integer reference bit-exactly.
 
 \section{Background and Related Work}
-EIE~\cite{han2016eie}, Cambricon-X~\cite{zhang2016cambriconx}, SCNN~\cite{parashar2017scnn}
-and SIGMA~\cite{qin2020sigma} compute on compressed unstructured operands at the cost of index
-matching, buffering and flexible interconnect; Cnvlutin~\cite{albericio2016cnvlutin} skips
-zero activations and Eyeriss~\cite{chen2017eyeriss} gates the datapath on them. Structured
-sparsity trades flexibility for regular hardware: the systolic tensor array~\cite{liu2020sta}
-and S2TA~\cite{liu2022s2ta} add density-bound block sparsity to systolic arrays,
-VEGETA~\cite{jeong2023vegeta} adds N:M sparsity to CPU matrix engines and
+Unstructured-sparse accelerators (EIE~\cite{han2016eie}, Cambricon-X~\cite{zhang2016cambriconx},
+SCNN~\cite{parashar2017scnn}, SIGMA~\cite{qin2020sigma}) pay for index matching, buffering and
+flexible interconnect; Cnvlutin~\cite{albericio2016cnvlutin} skips zero activations and
+Eyeriss~\cite{chen2017eyeriss} gates the datapath on them. Structured sparsity keeps hardware
+regular: STA~\cite{liu2020sta} and S2TA~\cite{liu2022s2ta} add density-bound block sparsity to
+systolic arrays, VEGETA~\cite{jeong2023vegeta} adds N:M sparsity to CPU matrix engines and
 HighLight~\cite{wu2023highlight} supports hierarchical structured sparsity. These works report
-synthesis or simulation results, or silicon of large proprietary designs, mostly with closed
-tools (Table~\ref{tab:prior}). This work implements the simplest 2:4 PE on routed layouts in an
-open process with OpenLane~\cite{shalan2020openlane}, built on Yosys~\cite{wolf_yosys} and
-OpenROAD~\cite{ajayi2019openroad}, in SKY130~\cite{sky130}.
+synthesis or simulation, or silicon of large proprietary designs, mostly with closed tools
+(Table~\ref{tab:prior}). This work uses OpenLane~\cite{shalan2020openlane}, built on
+Yosys~\cite{wolf_yosys} and OpenROAD~\cite{ajayi2019openroad}, in SKY130~\cite{sky130}.
 
 \begin{table*}[t]
 \centering
-\caption{Comparison with prior systolic and sparse accelerators (gains are each work's reported improvement over its own dense baseline; absolute numbers are
-not compared because node, precision and array size differ)}
+\caption{Comparison with prior systolic and sparse accelerators (gains: each work's reported improvement over its own dense baseline)}
 \label{tab:prior}
 {\footnotesize\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{llllllcc}
@@ -156,32 +142,28 @@ S2TA~\cite{liu2022s2ta} & 16\,nm & INT8 & systolic tensor array & DBB weights + 
 \textbf{This work} & 130\,nm (SKY130) & INT8, 32-b acc. & 4$\times$4 systolic, WS & 2:4 wts.\ + zero act. & routed GDS, sim. & \GainArea$\times$ / \GainPw$\times$ & yes \\
 \bottomrule
 \end{tabular}\\[2pt]
-\parbox{0.98\textwidth}{$^a$\,Iso-throughput, over a scalar-PE systolic array; includes the
-tensor-PE gain (2.08$\times$ / 1.36$\times$ for the dense tensor array alone).
-$^b$\,Speedup and energy over a systolic array with zero-value clock gating, including activation sparsity.
-$^c$\,Power for STA and this work (this work: baseline pair, zero-delay activity); energy per inference for S2TA (the metrics are not identical).}}
+\parbox{0.98\textwidth}{$^a$\,Over a scalar-PE systolic array, incl.\ the tensor-PE gain (2.08$\times$ / 1.36$\times$ dense tensor array alone).
+$^b$\,Over a systolic array with zero-value clock gating, incl.\ activation sparsity.
+$^c$\,Power (this work: baseline pair, zero-delay); energy for S2TA.}}
 \end{table*}
 
 \section{Array Architecture}
 \subsection{Dataflow}
-The array (Fig.~\ref{fig:arch}) has $R=4$ rows and $N=4$ columns of PEs; row $r$ covers the
-input group $g=r$ of four consecutive inputs, so the array computes a $K{=}16$ by $N{=}4$
-matrix--vector product per cycle. Weights are loaded once per tile, one PE per cycle, and stay in
-place. Each cycle a 16-element INT8 activation vector $\mathbf{x}$ enters; group $r$ is delayed
-$r$ cycles, moves east along row $r$, and each PE adds its products to the 32-bit partial sum
-arriving from the north. De-skew registers realign the outputs, giving a plain vector interface
-with latency $R+N-1=7$ cycles. With $w_{r,j,i}$ and $p_{r,j,i}\in\{0,\dots,3\}$ the two stored
-weights and positions of PE$_{r,j}$, column $j$ produces
+The array (Fig.~\ref{fig:arch}) has 4$\times$4 PEs; row $r$ covers inputs $4r$ to $4r+3$, so it
+computes a 16$\times$4 matrix--vector product per cycle. Weights are loaded once per tile, one PE
+per cycle. Each cycle a 16-element INT8 vector $\mathbf{x}$ enters; group $r$ is delayed $r$
+cycles and moves east along row $r$, and each PE adds its products to the 32-bit partial sum from
+the north. De-skew registers realign the outputs (latency 7 cycles). With $w_{r,j,i}$ and
+$p_{r,j,i}\in\{0,\dots,3\}$ the two stored weights and positions of PE$_{r,j}$, column $j$ produces
 \begin{equation}
 y_j=\sum_{r=0}^{3}\sum_{i=0}^{1} w_{r,j,i}\;x_{4r+p_{r,j,i}},
 \end{equation}
 which equals the dense product $\sum_{k=0}^{15} w_{k,j}x_k$ whenever each group of four weights
-holds at most two non-zeros. The 32-bit accumulator leaves headroom for accumulating tiles
-along $K$.
+holds at most two non-zeros.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\columnwidth]{figs/arch.pdf}
+\includegraphics[width=0.72\columnwidth]{figs/arch.pdf}
 \caption{The 4$\times$4 weight-stationary array. Weights are loaded once per tile; activation
 groups and zero flags move east and 32-bit partial sums move south to the output de-skew.}
 \label{fig:arch}
@@ -189,7 +171,7 @@ groups and zero flags move east and 32-bit partial sums move south to the output
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.66\textwidth]{figs/pe.pdf}
+\includegraphics[width=0.58\textwidth]{figs/pe.pdf}
 \caption{Processing elements. (a) 2:4 sparse PE: two INT8 weights, their 2-bit positions, two 4:1
 multiplexers (mux) and two multipliers. (b) Dense reference PE: four weights and four
 multipliers. With zero-skip clock gating, activation registers are byte-gated, weight and
@@ -199,158 +181,85 @@ partial-sum registers clock-gated.}
 
 \subsection{2:4 processing element}
 The sparse PE (Fig.~\ref{fig:pe}a) stores a 20-bit weight word: two INT8 values and two 2-bit
-positions ($2\times8+2\times2=20$ bits instead of $4\times8=32$). Two 4:1 multiplexers pick the
-activations at those positions, so two 8$\times$8 multipliers do the work of four. The weight
-encoder keeps the two largest-magnitude weights of each group at two distinct ascending
-positions (zero values if fewer survive). Throughput is counted in \emph{dense-equivalent} MACs,
-including products with pruned weights: the array delivers $K\times N=64$ per cycle, i.e.\
-$2\times64\times40\,\mathrm{MHz}=\GopsEff$~GOPS with one MAC counted as two operations, while
-physically performing 32 multiplications per cycle, the useful MACs of a 2:4 layer. The array
-runs only 2:4 layers; a dense layer would need two 2:4 passes at half throughput.
+positions (instead of $4\times8=32$ bits). Two 4:1 multiplexers pick the activations at those
+positions, so two 8$\times$8 multipliers do the work of four. The encoder keeps the two
+largest-magnitude weights of each group at distinct ascending positions. Throughput is counted
+in \emph{dense-equivalent} MACs, including pruned weights: 64 per cycle, or \GopsEff~GOPS at two
+operations per MAC, while 32 multiplications per cycle are performed. A dense layer would need
+two 2:4 passes at half throughput.
+
+The dense reference PE (Fig.~\ref{fig:pe}b) has four weights and four multipliers, with the same
+dataflow, interface, latency and optional zero-skip clock gating; on a 2:4 layer half of its 64
+multiplications use pruned zeros.
 
 \subsection{Zero-skip clock gating}
 Rectified activations contain many zeros (\ZeroHidden\% of the digits hidden activations,
-\MnZeroInput\% of MNIST pixels). With \texttt{ZERO\_SKIP}, a zero flag travels with every
-activation byte. Each activation byte register loads only when its enable,
-$\mathit{valid} \wedge \neg\mathit{zero}$, is high, so for a zero byte it keeps the previous value.
-Multipliers take their operands from these held registers (in the previous PE or the input
-skew), so their inputs do not change during a zero beat; the product is then forced to zero
-after the multiplier for correctness. The one exception is PE$_{0,0}$, whose operands come
-straight from the input port. Zero-skip thus suppresses datapath switching, while clock gating
-suppresses register clocking: with \texttt{CLOCK\_GATE}, every register with an enable
-(activation bytes, zero flags and partial sums on valid beats, weights during loading) is
-clocked through the latch-based, glitch-free SKY130 integrated clock gate (\texttt{dlclkp})
-instead of a recirculating multiplexer. All combinations are bit-identical at the ports.
-
-\subsection{Dense reference}
-A dense array with the same dataflow, interface, latency, accumulator width and optional
-zero-skip clock gating uses PEs with four weights and four multipliers (Fig.~\ref{fig:pe}b). At the
-same 64 dense-equivalent MACs per cycle, half of its 64 multiplications on a 2:4 layer use pruned zeros.
+\MnZeroInput\% of MNIST pixels). With \texttt{ZERO\_SKIP} a zero flag travels with every
+activation byte, and each activation byte register loads only when
+$\mathit{valid} \wedge \neg\mathit{zero}$, so on a zero beat it holds its value. Multipliers take
+their operands from these held registers, so their inputs do not change (except at PE$_{0,0}$,
+fed from the input port); the product is forced to zero after the multiplier.
+With \texttt{CLOCK\_GATE}, every enabled register (activation bytes, zero flags, partial sums,
+weights) is clocked through the latch-based SKY130 clock gate (\texttt{dlclkp}) instead of a
+recirculating multiplexer. All combinations are bit-identical at the ports.
 
 \section{Chip Integration}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.86\textwidth]{figs/chip.pdf}
+\includegraphics[width=0.68\textwidth]{figs/chip.pdf}
 \caption{Full chip: an SPI slave bridges four pins to a 16-bit-address, 32-bit-data host bus;
-the NPU core holds registers, weight and bias registers, flip-flop X and Y buffers, a controller
-and the zero-skip clock-gated 2:4 array followed by a four-stage post-processing pipeline.
-Accumulate mode adds the raw sums already in the Y buffer, so a layer with $K=16T$ inputs runs as
-$T$ passes.}
+the NPU core holds registers, weights, biases, flip-flop X and Y buffers, a controller, the
+zero-skip clock-gated 2:4 array and a four-stage post-processing pipeline.}
 \label{fig:chip}
 \end{figure*}
 
-The zero-skip clock-gated 2:4 array is integrated into a chip (Fig.~\ref{fig:chip}). A host
-writes and reads 32-bit words through an SPI slave (mode~0): each word is one 56-SCK frame of an
-8-bit command, a 16-bit address and 32 bits of data, with SCK, CS and MOSI synchronized by two
-flip-flops, which limits SCK to clk/12. A reset synchronizer releases reset on a falling clock
-edge, giving the reset tree half a period of removal margin.
+The ZS+CG 2:4 array is integrated into a chip (Fig.~\ref{fig:chip}). A host reads and writes
+32-bit words through an SPI slave (mode~0; one 56-SCK frame of 8-bit command, 16-bit address and
+32-bit data); SCK, CS and MOSI are synchronized by two flip-flops, limiting SCK to clk/12. A
+reset synchronizer releases reset on a falling clock edge.
 
-\begin{table}[t]
-\centering
-\caption{Host-bus map of the NPU core}
-\label{tab:map}
-\fittable{%
-\begin{tabular}{ll}
-\toprule
-Region & Contents \\
-\midrule
-Registers & CTRL (start), STATUS (busy, done), M (beats), \\
- & MULT (16-bit), CFG (acc, ReLU, raw, shift), CYCLES \\
-Weights & 16 words of 20 bits, PE$_{r,c}$ at word $4r+c$ \\
-Bias & 4 words of 32 bits, one per output lane \\
-X buffer & 16 beats $\times$ 128 bits (write only) \\
-Y buffer & 16 beats $\times$ 4 lanes $\times$ 32 bits (read only) \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-The NPU core (Table~\ref{tab:map}) holds the weights of one tile, four biases, an input buffer
-of up to 16 activation vectors and an output buffer, all as flip-flop arrays; a production chip
-would use SRAM macros. A run is: write weights, bias, beat count, multiplier, configuration and
-inputs, set CTRL.start, poll STATUS, read the outputs. The controller steps through
-IDLE, LOADW (16 weight cycles), STREAM (one input beat per cycle), DRAIN and DONE and counts the
-cycles. Array outputs pass through a four-stage post-processing pipeline that computes
+The NPU core maps registers (CTRL, STATUS, beat count M, 16-bit MULT, CFG with accumulate,
+ReLU, raw and shift fields, CYCLES), 16 20-bit weight words (PE$_{r,c}$ at word $4r+c$), four
+32-bit biases, a write-only X buffer of 16 128-bit beats and a read-only Y buffer of 16 beats
+$\times$ 4 lanes $\times$ 32 bits onto the host bus; all are flip-flop arrays (a production chip would use SRAM). A run writes
+weights, bias, beat count, multiplier, configuration and inputs, sets CTRL.start, polls STATUS
+and reads the outputs; the controller steps through IDLE, LOADW, STREAM, DRAIN and DONE and
+counts cycles. A four-stage pipeline computes
 \begin{equation}
 v=\big((a+b)\cdot m + 2^{s-1}\big) \gg s
 \end{equation}
-for accumulator $a$, bias $b$, 16-bit multiplier $m$ and shift $s$ (no rounding term for
-$s=0$), clamped to 0..127 with ReLU or $-$128..127 without, as two 32$\times$8 partial products
-so that no stage holds a full 32$\times$16 multiplier. A raw mode bypasses requantization for the
-logits and for partial passes: in accumulate mode, the raw 32-bit sums already in the Y buffer
-are added before post-processing, so a layer with $K=16T$ inputs runs as $T$ passes.
+for accumulator $a$, bias $b$, 16-bit multiplier $m$ and shift $s$ (no rounding term for $s=0$),
+clamped to 0..127 with ReLU or $-$128..127 without, using two 32$\times$8 partial products. A raw
+mode bypasses requantization for logits and partial passes; in accumulate mode the raw sums
+already in the Y buffer are added, so a layer with $K=16T$ inputs runs as $T$ passes.
 
 \section{Implementation Flow}
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.80\textwidth]{figs/flow.pdf}
-\caption{Implementation flow: OpenLane~2.3.10 steps with the post-route antenna ECO added in this
-work, and the verification and power analyses around it.}
-\label{fig:flow}
-\end{figure*}
-
-The RTL is implemented with OpenLane~2.3.10 in SKY130 (\texttt{sky130\_fd\_sc\_hd}, \ClkNs~ns
-clock) through synthesis, floorplan and power grid, placement, clock-tree synthesis, repair at
-three corners, routing and extraction (Fig.~\ref{fig:flow}). Because 21--118 nets per design
-still violated antenna rules after routing, we added a post-route ECO that inserts diodes and
-re-routes only the changed nets; it changes worst setup slack by at most 0.016~ns. Five array
-variants are laid out (sparse: baseline, clock gating only (CG), zero-skip clock gating (ZS+CG);
-dense: baseline, ZS+CG), plus the chip.
-
-Two flow configurations are used (Table~\ref{tab:cfg}). The final one skips repair after global
-routing, which had inserted a 7.7~ns buffer chain; in the earlier one the integer default derate
-5 evaluates to no derate (Tcl integer division in OpenLane~2.3.10). Sparse and dense are compared
-only within one configuration, and all reported timing is our own OpenSTA~\cite{opensta}
-re-analysis of each routed netlist with a 5\% derate at nine corners (ss/tt/ff $\times$
-min/nom/max RC, 0.25~ns clock uncertainty). Physical checks use Magic~\cite{magic} and
-KLayout~\cite{klayout} DRC, Netgen LVS, antenna checks and OpenROAD PDNSim static IR drop. These
-are open-source implementation checks, not foundry-qualified signoff.
-
-\begin{table}[t]
-\centering
-\caption{OpenLane configurations (both: 25~ns clock, 35\% utilization target, repair at tt/ss/ff)}
-\label{tab:cfg}
-\fittable{%
-\begin{tabular}{llccc}
-\toprule
-Config. & Layouts & Derate & Post-GRT & Setup / hold \\
- & & in flow & repair & margin (ns) \\
-\midrule
-Earlier & sparse base, CG; dense base & none & yes & 0.025--0.05 / 0.05--0.1 \\
-Final & sparse, dense ZS+CG; chip & 5\% & no & 1.5 / 0.15--0.2 \\
-\bottomrule
-\end{tabular}}
-\end{table}
+The RTL is implemented with OpenLane~2.3.10 (\texttt{sky130\_fd\_sc\_hd}, \ClkNs~ns clock):
+synthesis, floorplan and power grid, placement, clock-tree synthesis, repair at three corners,
+routing and extraction. As 21--118 nets per design still violated antenna rules after routing, a
+post-route ECO inserts diodes and re-routes only those nets (setup slack changes $\le$0.016~ns).
+Five arrays are laid out (sparse: baseline, clock gating only (CG), zero-skip clock gating
+(ZS+CG); dense: baseline, ZS+CG), plus the chip, with two configurations (35\% utilization).
+The earlier one (sparse baseline and CG, dense baseline) repairs after global routing with
+setup/hold margins of 0.025--0.05/0.05--0.1~ns, and its integer derate 5 evaluates to none (Tcl
+integer division); the final one (ZS+CG arrays, chip) uses 1.5/0.15--0.2~ns and skips repair after
+global routing, which had inserted a 7.7~ns buffer chain. Sparse and dense are compared within one
+configuration, and all timing is our OpenSTA~\cite{opensta} re-analysis of each routed netlist
+with a 5\% derate at nine corners (ss/tt/ff $\times$ min/nom/max RC, 0.25~ns uncertainty).
+Magic~\cite{magic} and KLayout~\cite{klayout} DRC, Netgen LVS, antenna checks and PDNSim static
+IR drop are open-source checks, not foundry-qualified signoff.
 
 \section{Verification}
-Table~\ref{tab:verif} summarizes the verification. A Python golden model and a cycle-accurate
+A Python golden model and a cycle-accurate
 dataflow model generate random 2:4 vectors, and Verilog testbenches check every output of all
 eight RTL variants (sparse/dense $\times$ zero-skip $\times$ clock gating). The routed netlists
 pass the same testbenches with slow-corner SDF delays; \SdfStatement\ Formal equivalence
 (EQY~\cite{yosyshq_eqy}) was \SecStatement
 
-\begin{table}[t]
-\centering
-\caption{Verification summary}
-\label{tab:verif}
-\fittable{%
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.4cm}}
-\toprule
-Check & Scope & Result \\
-\midrule
-RTL simulation vs.\ golden model & 8 RTL variants & all outputs match \\
-Gate-level, ss-corner SDF & sparse, dense ZS+CG; chip & all outputs match \\
-Partitioned equivalence (EQY) & sparse ZS+CG & 2,889 / 2,923 proven (1,148 combinational, 1,741 inductive); 27 fail, 7 time out \\
-Bounded sequential check & sparse ZS+CG & no counterexample in 13 cycles \\
-Gate-level power runs & 5 arrays; random, digits, MNIST tiles & outputs bit-exact before power \\
-End-to-end inference & chip RTL; one batch per dataset through SPI pins of the routed chip & bit-exact vs.\ integer reference \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
 \section{Results}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.62\textwidth]{figs/layout.pdf}
+\includegraphics[width=0.52\textwidth]{figs/layout.pdf}
 \caption{Routed layouts at the same scale; dimensions are die (not core) sizes (met4/met5 carry the
 power grid). The 2:4 die is \DieRed\% smaller than the dense one (\DieSp\ vs.\ \DieDn~mm$^2$),
 following its logic area at the common 35\% utilization target.}
@@ -358,36 +267,20 @@ following its logic area at the common 35\% utilization target.}
 \end{figure*}
 
 \subsection{Physical implementation}
-Fig.~\ref{fig:layout} shows the layouts and Table~\ref{tab:impl} their implementation details.
-The 2:4 array occupies a \DieSp~mm$^2$ die with 192,860~$\mu$m$^2$ of logic cells, 1,547
-flip-flops and 128 clock gates; 1,540 of the flip-flops are clocked through the gates and the
-other 7 carry the valid pipeline. The chip occupies 1.70~mm$^2$ with \AreaChip~$\mu$m$^2$ of
-logic and \FlopsChip\ flip-flops, most of them in the flip-flop buffers; it is a core without a
-pad ring.
-
-\begin{table}[t]
-\centering
-\caption{Implementation details of the final layouts (utilization: final cell area over core
-area; WS: worst slack with the 5\% derate)}
-\label{tab:impl}
-\fittable{\input{tables/impl.tex}}
-\end{table}
+Fig.~\ref{fig:layout} shows the final layouts. The 2:4 ZS+CG array occupies a
+0.77$\times$0.78~mm die (35\% core utilization) with 192,860~$\mu$m$^2$ of logic, 1,547 flip-flops,
+128 clock gates, 460 clock buffers, 0.63~m of wire and 143,763 vias; 1,540 of the flip-flops are
+clocked through the gates and the other 7 carry the valid pipeline. The dense ZS+CG array needs
+0.99$\times$1.01~mm, 1,771 flip-flops, 547 clock buffers, 1.01~m of wire and 240,132 vias. The chip
+occupies 1.30$\times$1.31~mm (41\%) with \AreaChip~$\mu$m$^2$ of logic, \FlopsChip\ flip-flops (most
+in the buffers), 1,316 clock buffers and 2.34~m of wire; it is a core without a pad ring.
 
 \subsection{Area}
 Table~\ref{tab:res} lists all five array variants. The 2:4 array needs \AreaRedBase\% less logic
-area than the dense array without zero-skip clock gating and \AreaRedZs\% less with it.
-Fig.~\ref{fig:area} shows where the saving comes from: combinational area falls from 331 to
-192 thousand~$\mu$m$^2$ (baseline) and from 250 to 153 thousand (ZS+CG), while flip-flop area
-falls only from 41.6 to 35.9 and from 43.3 to 37.6 thousand~$\mu$m$^2$, because registers,
-accumulators and skew logic do not shrink with the multipliers. The 128 clock gates take 2.3--2.4 thousand~$\mu$m$^2$.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figs/area.pdf}
-\caption{Logic-cell area by cell class (routed netlists; combinational includes buffers
-inserted by clock-tree synthesis and timing repair).}
-\label{fig:area}
-\end{figure}
+area than the dense array without zero-skip clock gating and \AreaRedZs\% less with it. The
+saving is in combinational logic (331 to 192 and 250 to 153 thousand~$\mu$m$^2$); flip-flop area
+falls only from 41.6 to 35.9 and 43.3 to 37.6 thousand~$\mu$m$^2$, as registers, accumulators and
+skew logic do not shrink with the multipliers.
 
 \begin{table}[t]
 \centering
@@ -397,31 +290,22 @@ $f_{\max}=1/(T-\mathrm{WS})$) and power at \ClkMHz~MHz (typical corner, zero-del
 \fittable{\input{tables/results.tex}}
 \end{table}
 
-Synthesis of both zero-skip arrays (Yosys/ABC, clock gates included, no timing constraints, tt
-cell areas) shows that the saving is set by the PE and holds with array size
-(Table~\ref{tab:scal}). These pre-placement 4$\times$4 areas are 28\% (sparse) and 23\% (dense)
-below the routed logic areas, which add clock-tree buffers (460 vs.\ 547) and timing-repair
-buffers (2,767 vs.\ 4,184) and come from OpenLane's own synthesis; larger arrays were not laid out.
-
-\begin{table}[t]
-\centering
-\caption{Synthesis-level logic area versus array size (zero-skip clock-gated arrays; Yosys/ABC
-mapping to sky130\_fd\_sc\_hd without timing constraints; tt cell areas)}
-\label{tab:scal}
-\fittable{\input{tables/scaling.tex}}
-\end{table}
+Synthesis of both zero-skip arrays (Yosys/ABC, no timing constraints, tt cell areas) gives
+138,194 vs.\ 228,766, 598,034 vs.\ 960,580 and 2,488,987 vs.\ 3,950,164~$\mu$m$^2$ at 4$\times$4,
+8$\times$8 and 16$\times$16 (\ScalRedFour\%, \ScalRedEight\% and \ScalRedSixteen\% less): the
+saving is set by the PE. These pre-placement areas are 23--28\% below the routed ones, which add
+clock-tree and repair buffers; larger arrays were not laid out.
 
 \subsection{Timing and crosstalk}
 All five arrays meet \ClkMHz~MHz at all nine corners with the 5\% derate (Table~\ref{tab:res});
-the 2:4 ZS+CG array has \SetupSpZs~ns setup slack ($f_{\max}\approx$~\FmaxSpZs~MHz) and
-+0.204~ns hold slack. Table~\ref{tab:si} adds a separate first-order crosstalk estimate on the
-same extracted parasitics: coupling capacitance counted twice for setup and once or not at all
-for hold, with the derate on top. It is not a strict bound, since the effective switch factor can
-exceed 2~\cite{kahng2000switch}, and it is not aggressor-alignment crosstalk analysis. All arrays
-keep positive slack under it, the thinnest being 3~ps of hold on the sparse baseline. The chip
-meets \ClkMHz~MHz with the derate (setup \SetupChip~ns, hold \HoldChip~ns) but has
-$\SiChipSetup$~ns setup slack under the combined estimate, $f_{\max}\approx$~\SiChipFmax~MHz
-(critical path: requantization multiplier), so 40~MHz closure is not claimed under it.
+the 2:4 ZS+CG array has \SetupSpZs~ns setup slack ($f_{\max}\approx$~\FmaxSpZs~MHz). Table~\ref{tab:si}
+adds a first-order crosstalk estimate on the same parasitics: coupling capacitance counted twice
+for setup and once or not at all for hold, with the derate on top. It is not a strict bound, as
+the switch factor can exceed 2~\cite{kahng2000switch}, nor aggressor-alignment analysis. All
+arrays keep positive slack under it (thinnest: 3~ps hold, sparse baseline). The chip meets
+\ClkMHz~MHz with the derate but has $\SiChipSetup$~ns setup slack under the combined estimate,
+$f_{\max}\approx$~\SiChipFmax~MHz (critical path: requantization multiplier), so 40~MHz closure is
+not claimed under it.
 
 \begin{table}[t]
 \centering
@@ -433,18 +317,14 @@ $\times$0 for hold)}
 \end{table}
 
 \subsection{Physical verification}
-Every layout is DRC and LVS clean with no antenna violations (Table~\ref{tab:signoff}). STA
-electrical-rule warnings remain. Against the 0.75~ns slew limit, the worst transitions are
-0.76--1.05~ns on the arrays (dense ZS+CG, a data net) and 1.40~ns on the chip, at the ss corner.
-The chip's worst is the clock-root buffer input, driven by the unbuffered \texttt{clk} port that a
-pad would drive; this 3-pin net appears in four of six layouts and is the only one over the limit
-at tt (0.89~ns). All other slew warnings are on data and control nets, none on the chip's worst
-setup path; 72--88\% of the fanout warnings are on clock-tree buffers. Their delay is in the
-reported slack, but the nets exceed library limits and would need repair before tapeout.
-Table~\ref{tab:signoff} gives two static IR-drop figures at the typical corner and 1.8~V: from
-the real-workload average power (worst \IrSpZs~mV) and from OpenLane's vectorless default
-activity (worst 25.3~mV or 1.4\% on the dense baseline). The methods differ and are not
-comparable; the chip has only the vectorless figure. No dynamic IR drop was analyzed.
+Every layout is DRC and LVS clean with no antenna violations (Table~\ref{tab:signoff}), but STA
+electrical-rule warnings remain. Against the 0.75~ns slew limit the worst ss transitions are
+0.76--1.05~ns on the arrays and 1.40~ns on the chip, at the clock-root buffer input driven by the
+unbuffered \texttt{clk} port; this 3-pin net appears in four of six layouts and is the only one
+over the limit at tt (0.89~ns). 72--88\% of fanout warnings are on clock-tree buffers. Their
+delay is in the reported slack, but the nets would need repair before tapeout. Static IR drop
+(tt, 1.8~V) is at most \IrSpZs~mV from real-workload power and 25.3~mV (1.4\%) with OpenLane's
+vectorless activity; the two are not comparable. No dynamic IR drop was analyzed.
 
 \begin{table}[t]
 \centering
@@ -457,115 +337,63 @@ comparable)}
 \end{table}
 
 \subsection{Power}\label{sec:power}
-Power comes from OpenSTA at the typical corner with extracted parasitics and the switching
-activity of a zero-delay gate-level simulation of the array (no I/O or SPI): (i)~random 2:4 data
-(47.7\% zero bytes) and (ii)~the first layer of the trained digits MLP on 64 test images (49.3\%
-zero bytes), 64 vectors streamed over a 72-cycle window. OpenSTA groups power into clock
-(clock-tree buffers and clock gates), sequential (flip-flops, including their clock pins) and
-combinational (all other logic). Energy per MAC is $P \times 72 \times 25$~ns over 4,096
-dense-equivalent MACs and TOPS/W is $2 \times 4{,}096$ over that energy; both arrays run the same
-useful MACs, so ratios also hold per useful MAC. All power is estimated, not measured.
-
-\begin{table}[t]
-\centering
-\caption{Power and energy at \ClkMHz~MHz (typical corner, zero-delay activity; energy per
-dense-equivalent MAC; TOPS/W on the MLP workload)}
-\label{tab:power}
-\fittable{\input{tables/power.tex}}
-\end{table}
-
-On the real workload the 2:4 ZS+CG array uses \PwSpZsReal~mW, \EpmSpZsReal~pJ per
-dense-equivalent MAC or \TopsSpZsReal~TOPS/W, a peak figure for continuous streaming
-(Table~\ref{tab:power}). It uses \PwRedBaseReal\% less power than the dense array without
-zero-skip clock gating and \PwRedZsReal\% less with it (\PwRedBaseRand\% and \PwRedZsRand\% on
-random data). Power falls less than area because clock and register power, a large share of the
-total (Fig.~\ref{fig:power}), does not shrink with the multipliers.
+Power comes from OpenSTA at the typical corner with extracted parasitics and the activity of a
+zero-delay gate-level simulation of the array (no I/O or SPI) on (i)~random 2:4 data (47.7\% zero
+bytes) and (ii)~the first layer of the trained digits MLP on 64 test images (49.3\% zero bytes),
+64 vectors over a 72-cycle window. Clock power covers clock-tree buffers and clock gates,
+sequential power the flip-flops with their clock pins. Energy per MAC is $P \times 72 \times
+25$~ns over 4,096 dense-equivalent MACs, TOPS/W is $2 \times 4{,}096$ over that energy; both arrays
+run the same useful MACs. On the real workload the 2:4 ZS+CG array uses \PwSpZsReal~mW,
+\EpmSpZsReal~pJ per dense-equivalent MAC or \TopsSpZsReal~TOPS/W (peak, continuous streaming), and
+\PwRedBaseReal\% less power than the dense array without zero-skip clock gating and \PwRedZsReal\%
+less with it (\PwRedBaseRand\% and \PwRedZsRand\% on random data). Power falls less than area
+because clock and register power (Fig.~\ref{fig:power}) does not shrink with the multipliers.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figs/power.pdf}
+\includegraphics[width=0.86\columnwidth]{figs/power.pdf}
 \caption{Power breakdown into clock, sequential and combinational power (zero-delay activity;
 Sp: 2:4 sparse, Dn: dense, CG: clock gating, ZS: zero-skip).}
 \label{fig:power}
 \end{figure}
 
 Zero-skip clock gating saves \ZsSaveSpReal\% on the sparse array and \ZsSaveDnReal\% on the
-dense one, whose four multipliers per PE all hold their inputs on zero activations; clock gating
-alone saves only \ZsSaveSpCgOnlyReal\%. These savings compare layouts from the two
-configurations. To separate the flow effect, the dense ZS+CG RTL was also laid out with the
-earlier configuration (Table~\ref{tab:flow}): zero-skip clock gating itself saves 29.7\%, and the
-final configuration lowers power by a further 2.7\% and logic area by 5.7\%. No
-earlier-configuration sparse ZS+CG layout exists, so the sparse figure includes the flow change.
+dense one; clock gating alone saves only \ZsSaveSpCgOnlyReal\%. These savings span the two
+configurations, so the dense ZS+CG RTL was also laid out with the earlier one: 9.77~mW and
+313,970~$\mu$m$^2$, against 13.90~mW and 372,411~$\mu$m$^2$ for the dense baseline and 9.51~mW and
+295,995~$\mu$m$^2$ in the final configuration. Zero-skip clock gating itself thus saves 29.7\%, and
+the final flow a further 2.7\% of power and 5.7\% of area; no earlier-configuration sparse ZS+CG
+layout exists.
 
-\begin{table}[t]
-\centering
-\caption{Flow-configuration effect on the dense array (real workload)}
-\label{tab:flow}
-\fittable{%
-\begin{tabular}{lccc}
-\toprule
-Dense layout & Config. & Logic area ($\mu$m$^2$) & Power (mW) \\
-\midrule
-Baseline & earlier & 372,411 & 13.90 \\
-ZS+CG & earlier & 313,970 & 9.77 \\
-ZS+CG & final & 295,995 & 9.51 \\
-\bottomrule
-\end{tabular}}
-\end{table}
+Adding zero-skip to clock gating lowers sparse combinational power from 4.99 to 3.60~mW.
+Zero-delay RTL simulation of the same window counts, summed over all multipliers, value changes
+and bit transitions of each selected 8-bit activation operand and 16-bit product, excluding the
+initial value and x/z; a change to zero goes from non-zero to 0. From baseline to ZS+CG, operand
+value changes fall from 1,657 to 1,239 (sparse, 32 multipliers) and 2,520 to 1,876 (dense, 64),
+operand bit transitions from 6,014 to 4,334 and 9,144 to 6,630 (2.61 to 1.88 and 1.98 to 1.44 per
+multiplier per cycle), and product bit transitions from 10,540 to 6,960 on both. Operand changes
+to zero fall from 391 to 25 and 596 to 37, all left at PE$_{0,0}$, but were only 24\% of all
+operand value changes; changes between nonzero values remain, so total operand and product bit
+transitions fall only 28\% and 34\%. Glitches inside the multipliers are not counted.
 
-Adding zero-skip to clock gating lowers combinational power from 4.99 to 3.60~mW on the sparse
-array (Fig.~\ref{fig:power}). Table~\ref{tab:act} shows why, from zero-delay RTL simulation of
-the same window: for each multiplier it counts the value changes and bit transitions of its
-selected 8-bit activation operand and of its 16-bit product, summed over all multipliers and
-excluding the initial value and x/z (changes from zero: 409$\to$52 sparse, 620$\to$80 dense). Divided
-by multipliers $\times$ 72 cycles, operand bit transitions fall from 2.61 to 1.88 per multiplier per
-cycle (sparse) and from 1.98 to 1.44 (dense).
-Zero-skip removes the change to zero and back on each zero beat: operand changes to zero fall
-from 391 to 25 (sparse) and 596 to 37 (dense), all left at PE$_{0,0}$. They were only 24\% of
-all operand value changes; changes between nonzero values remain, so total operand and product bit transitions
-fall only 28\% and 34\%. Glitches inside the multipliers are not counted.
-
-\begin{table}[t]
-\centering
-\caption{Multiplier activity over the 72-cycle real-workload window (zero-delay RTL; summed over
-all multipliers, excluding initial values and x/z; Op.: selected activation operand; Prod.: product; to zero: non-zero to 0)}
-\label{tab:act}
-\fittable{%
-\begin{tabular}{lccccc}
-\toprule
-Array & Mult. & Op.\ changes & Op.\ changes & Op.\ bit & Prod.\ bit \\
- & & (all) & (to zero) & transitions & transitions \\
-\midrule
-2:4, baseline & 32 & 1,657 & 391 & 6,014 & 10,540 \\
-2:4, ZS+CG & 32 & 1,239 & 25 & 4,334 & 6,960 \\
-Dense, baseline & 64 & 2,520 & 596 & 9,144 & 10,540 \\
-Dense, ZS+CG & 64 & 1,876 & 37 & 6,630 & 6,960 \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\emph{Glitch power.} Re-simulating the base pair with typical-corner cell delays from SDF
-(inertial, no interconnect delays) raises the real-workload power to \PsdfSpBaseReal~mW (sparse)
-and \PsdfDnBaseReal~mW (dense), +\PsdfIncSpBase\% and +\PsdfIncDnBase\%, almost entirely in
-combinational logic; the 2:4 saving becomes \PsdfRedBase\%. This sensitivity analysis, not a
-bound, indicates that zero-delay figures underestimate power and the 2:4 saving.
+\emph{Glitch power.} Re-simulating the base pair with typical-corner SDF cell delays (inertial,
+no interconnect delays) raises real-workload power to \PsdfSpBaseReal\ and \PsdfDnBaseReal~mW
+(+\PsdfIncSpBase\% and +\PsdfIncDnBase\%, almost all combinational), and the 2:4 saving to
+\PsdfRedBase\%: zero-delay figures underestimate both.
 
 \subsection{Accuracy}
-Two ReLU MLPs are trained: 64-32-10 on the 8$\times$8 UCI digits~\cite{alpaydin1998digits}
-(the 1,797-image test portion distributed with scikit-learn, stratified 75/25 split per seed)
-and 784-128-10 on MNIST~\cite{lecun1998mnist}. Training uses Adam with L2 decay $10^{-4}$
-(digits 80 epochs, MNIST 10). The trained float network is then pruned in both layers: along the
-input dimension, each group of four weights keeps its two largest magnitudes (ties resolved by
-position) and the rest are zeroed, and fine-tuning keeps this mask fixed for 40 (digits) or 10
-(MNIST) epochs. Quantization is applied afterwards~\cite{jacob2018quant}: symmetric per-tensor
-INT8 weights, inputs in $[0,1]$ mapped to 0..127, and hidden requantization by a 16-bit
-multiplier and shift exactly as in hardware. Fine-tuning recovers the one-shot loss
-(Table~\ref{tab:acc}). The dense control trains the same network for the same extra epochs,
-giving per-seed pairs with equal split, initialization and order. The paired INT8 gap (mean
-$\pm$ standard deviation of the per-seed differences, two-sided paired $t$-test) is
-\EqMnPair~$\pm$~\EqMnPairSd\ points on MNIST ($t=\EqMnT$, \EqMnSeeds\ seeds), small but
-consistent, and \EqDgPair~$\pm$~\EqDgPairSd\ on digits ($t=\EqDgT$, \EqDgSeeds\ seeds), within
-seed variation.
+Two ReLU MLPs are trained with Adam and L2 decay $10^{-4}$: 64-32-10 on the 8$\times$8 UCI
+digits~\cite{alpaydin1998digits} (1,797-image scikit-learn set, stratified 75/25 split per seed;
+80 epochs) and 784-128-10 on MNIST~\cite{lecun1998mnist} (10 epochs). Both layers are then
+pruned along the input dimension, keeping the two largest magnitudes in each group of four, and
+fine-tuned with the mask fixed for 40 or 10 epochs. INT8 quantization~\cite{jacob2018quant}
+follows: symmetric per-tensor weights, inputs mapped to 0..127, and hidden requantization by a
+16-bit multiplier and shift as in hardware. Fine-tuning recovers the one-shot loss
+(Table~\ref{tab:acc}). The dense control trains for the same extra epochs with equal split,
+initialization and order; the paired INT8 gap (mean $\pm$ std.\ of per-seed differences,
+paired $t$-test) is \EqMnPair~$\pm$~\EqMnPairSd\ points on MNIST ($t=\EqMnT$, \EqMnSeeds\ seeds),
+small but consistent, and \EqDgPair~$\pm$~\EqDgPairSd\ on digits ($t=\EqDgT$, \EqDgSeeds\ seeds),
+within seed variation.
 
 \begin{table}[t]
 \centering
@@ -575,14 +403,12 @@ seed variation.
 \end{table}
 
 \subsection{End-to-end inference on the chip}\label{sec:e2e}
-Both networks run end to end (Table~\ref{tab:infer}) on the RTL of the NPU core, driven through
-its host bus by a host program, and one batch per dataset also runs through the SPI pins of the
-routed gate-level chip netlist and returns the expected values. Execution is host-driven: the
-chip performs the MACs, bias, requantization and ReLU of each pass, while the host tiles the
-layers, loads every operand and feeds the hidden activations back for the second layer; the chip
-is not an autonomous multi-layer engine. \emph{Bit-exact} means every hidden activation and
-logit equals the integer reference model (the same INT8/INT32 arithmetic): evidence for
-these inputs, not a proof.
+Both networks run end to end (Table~\ref{tab:infer}) on the RTL of the NPU core, and one batch
+per dataset also through the SPI pins of the routed gate-level chip netlist. Execution is
+host-driven: the chip performs the MACs, bias, requantization and ReLU of each pass, while a host
+program tiles the layers, loads every operand and feeds hidden activations back. \emph{Bit-exact}
+means every hidden activation and logit equals the integer reference model: evidence for these
+inputs, not a proof.
 
 \begin{table}[t]
 \centering
@@ -604,56 +430,28 @@ SPI-limited throughput (images/s) & \InfSpiIps & \MnSpiIps \\
 \end{tabular}}
 \end{table}
 
-A full-batch run takes 43 cycles; utilization (dense-equivalent MACs over 64 per
-cycle) is about \MnUtil\% because loading does not overlap streaming. Energy is taken from the
-routed chip netlist over a \ChipWin-cycle window per run (zero-delay; 23.4~mW and 21.6~mW average
-on digits and MNIST), for all digits passes and, for MNIST, 8 of 49 first-layer passes scaled
-to 49. Chip TOPS/W is $2\times$ the dense-equivalent MACs per image (\InfMacs\ digits,
-\MnMacs\ MNIST) over the chip energy per image; it is far below the array's streaming figure
-(low utilization; buffers, control and SPI included). The host link
-limits throughput: at SCK $=$ clk/12 (3.33~MHz) a word takes 672 system-clock cycles, so the
-\MnHostWordsImg\ words per MNIST image (weights, parameters, inputs, read-backs, control) take 0.15~s, or \MnSpiIps~images/s counting transfer time only.
-
-For a like-for-like MNIST comparison each array runs its own seed-0 model (the dense one with
-the equal epoch budget) at the same \MnCycImg\ cycles per image, with power from a
-representative first-layer tile that all four layouts reproduce bit-exactly
-(Table~\ref{tab:mnisthw}). The 2:4 array needs \HcRedBase\% less energy per image without
-zero-skip and \HcRedZs\% less with it, at \HcAccDiff~points lower
-accuracy. MNIST accuracies differ by scope only: five-seed mean \EqMnSp\% (Table~\ref{tab:acc}),
-seed-0 model on 10,000 images \HcAccSp\%, and on the first \MnImages\ \MnAcc\%
-(Table~\ref{tab:infer}, equal to software).
-
-\begin{table}[t]
-\centering
-\caption{MNIST: each seed-0 model on its own array (array only, routed netlists, typical corner,
-zero-delay activity; dense model trained with the same epoch budget)}
-\label{tab:mnisthw}
-\fittable{%
-\begin{tabular}{lccc}
-\toprule
-Array / model & Accuracy (10k) & Power (mW) & Energy/image ($\mu$J) \\
-\midrule
-Dense, baseline & \HcAccDn\% & \HcPwDnBase & \HcEDnBase \\
-2:4 sparse, baseline & \HcAccSp\% & \HcPwSpBase & \HcESpBase \\
-Dense, ZS+CG & \HcAccDn\% & \HcPwDnZs & \HcEDnZs \\
-2:4 sparse, ZS+CG & \HcAccSp\% & \HcPwSpZs & \HcESpZs \\
-\bottomrule
-\end{tabular}}
-\end{table}
+A full-batch run takes 43 cycles, so utilization (dense-equivalent MACs over 64 per cycle) is
+about \MnUtil\%: loading does not overlap streaming. Energy comes from the routed chip netlist
+(zero-delay; 23.4 and 21.6~mW average), for all digits passes and 8 of 49 MNIST first-layer
+passes scaled to 49; chip TOPS/W is $2\times$ the dense-equivalent MACs per image over that
+energy. At SCK $=$ clk/12, the \MnHostWordsImg\ words per MNIST image take 0.15~s.
+With each array running its own seed-0 MNIST model at \MnCycImg\ cycles per image, the 2:4 array
+needs \HcRedBase\% less energy per image without zero-skip and \HcRedZs\% less with it
+(\HcESpZs\ vs.\ \HcEDnZs~$\mu$J), at \HcAccDiff~points lower accuracy. MNIST accuracies differ by
+scope only: five-seed mean \EqMnSp\%, seed-0 model on 10,000 images \HcAccSp\%, first
+\MnImages\ images \MnAcc\% (equal to software).
 
 \subsection{Comparison with prior work}
 In STA-DBB~\cite{liu2020sta}, block sparsity adds roughly 1.5$\times$ area and 1.45$\times$
-power efficiency beyond its dense tensor PE (indicative). The 2:4 PE here gives \GainArea$\times$
-and \GainPw$\times$ (\GainPwSdf$\times$ with glitch power): a comparable area gain and a smaller
-power gain, as clock and registers dominate a 4$\times$4 array. S2TA~\cite{liu2022s2ta} also exploits
-activation sparsity; this array does not.
+power efficiency beyond its dense tensor PE. The 2:4 PE here gives \GainArea$\times$ and
+\GainPw$\times$ (\GainPwSdf$\times$ with glitch power): a comparable area gain and a smaller power
+gain, as clock and registers dominate a 4$\times$4 array.
 
 \section{Limitations}
-No silicon was fabricated; power is estimated, mostly from zero-delay activity; crosstalk is only
-estimated, and the chip misses 40~MHz under that estimate; the open-source checks are not foundry
-signoff, and slew and fanout warnings remain; there is no scan chain or pad ring, and the buffers
-are flip-flops, not SRAM; equivalence is partly proven, for the sparse array only; the
-evaluation covers two small MLPs, one array size and one node; and execution is host-driven.
+No silicon was fabricated; power is estimated, mostly from zero-delay activity; crosstalk is
+only estimated; the checks are not foundry signoff and warnings remain; there is no scan chain
+or pad ring, and buffers are flip-flops; equivalence is partly proven, for the sparse array
+only; the evaluation covers two small MLPs, one array size and one node; execution is host-driven.
 
 \section{Conclusion}
 A 4$\times$4 INT8 2:4-sparse weight-stationary systolic array with zero-skip clock
