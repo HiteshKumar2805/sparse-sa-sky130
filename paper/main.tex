@@ -95,13 +95,14 @@ a PE needs two multipliers per four inputs.
 
 This paper asks what 2:4 sparsity saves for a small INT8 systolic array on complete routed and
 verified layouts rather than synthesis estimates. The contributions are (i)~a 4$\times$4 INT8
-weight-stationary array with 32-bit accumulators that executes 2:4 layers natively, and a dense
-baseline with the same dataflow, interface and latency; (ii)~an RTL-to-GDS comparison in SKY130
+weight-stationary array with 32-bit accumulators that executes 2:4 layers natively, and dense
+baselines with the same dataflow, interface and latency, including one whose multipliers are
+gated on pruned weights; (ii)~an RTL-to-GDS comparison in SKY130
 in which each compared pair uses identical flow settings, with multi-corner timing, open-source
 physical verification, gate-level power from zero-delay and glitch-aware activity, and a
 synthesis sweep to 16$\times$16; (iii)~an accuracy study of 2:4 pruning and INT8 quantization
-against an equal-budget dense network; and (iv)~zero-skip clock gating on both arrays and a
-full-chip layout on which complete host-driven networks run bit-exactly in simulation.
+against an equal-budget dense network; and (iv)~zero-skip clock gating on the sparse and dense arrays, six laid-out
+variants, and a full-chip layout on which complete host-driven networks run bit-exactly in simulation.
 
 \section{Related Work}
 EIE~\cite{han2016eie}, Cambricon-X~\cite{zhang2016cambriconx}, SCNN~\cite{parashar2017scnn}
@@ -209,8 +210,7 @@ re-routes only the changed nets; it changes worst setup slack by at most 0.016~n
 Two flow configurations are used, both with a 25~ns clock, 35\% utilization and repair at tt/ss/ff:
 the \emph{earlier} one (sparse base and CG, dense base) has no derate in the flow, repair after global
 routing (GRT) and setup/hold margins of 0.025--0.05/0.05--0.1~ns; the \emph{final} one (sparse and dense
-ZS+CG, dense +WG, chip) a 5\% derate, no post-GRT repair and margins of 1.5/0.15--0.2~ns. Post-GRT repair had inserted a 7.7~ns buffer chain; the earlier one's missing derate is the default 5
-lost to Tcl integer division in OpenLane~2.3.10. All reported timing is our OpenSTA re-analysis of
+ZS+CG, dense +WG, chip) a 5\% derate, no post-GRT repair and margins of 1.5/0.15--0.2~ns. (The earlier derate of 5 is lost to Tcl integer division.) All reported timing is our OpenSTA re-analysis of
 each routed netlist with the 5\% derate.
  The open-source
 implementation checks are: OpenSTA~\cite{opensta} timing at nine corners (ss/tt/ff $\times$
@@ -234,10 +234,8 @@ useful (nonzero-weight) MACs, so ratios hold per useful MAC. Power is estimated,
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figs/layout.pdf}
-\caption{Routed layouts at the same scale; dimensions are die (not core) sizes (met4/met5 carry the
-power grid). Die area follows from the logic area and the common 35\% core utilization target:
-the 2:4 die is \DieRed\% smaller (\DieSp\ vs.\ \DieDn~mm$^2$), while the logic-cell area
-(Table~\ref{tab:res}) is \AreaRedZs\% smaller.}
+\caption{Routed layouts at the same scale (die sizes; met4/met5 carry the power grid). At the common
+35\% utilization the 2:4 die is \DieRed\% smaller (\DieSp\ vs.\ \DieDn~mm$^2$); logic area is \AreaRedZs\% smaller.}
 \label{fig:layout}
 \end{figure}
 
@@ -414,11 +412,12 @@ activation sparsity; this array does not.
 No silicon was fabricated; power is estimated, mostly from zero-delay activity; crosstalk is
 only estimated; the open-source checks are not foundry signoff and warnings remain; there is no
 scan or pad ring; equivalence is partly proven for the sparse array only; and the evaluation
-covers two small MLPs, one array size and one node.
+covers two small MLPs, one array size and one node. The dense +WG baseline is one way to gate
+multipliers on pruned weights; other baseline designs may behave differently.
 
 \section{Conclusion}
-A 4$\times$4 INT8 systolic array with 2:4 structured sparsity and a dense
-baseline were taken from RTL to routed GDS in SKY130 with an open-source flow. With identical flow
+A 4$\times$4 INT8 systolic array with 2:4 structured sparsity and dense
+baselines were taken from RTL to routed GDS in SKY130 with an open-source flow. With identical flow
 settings and equal dense-equivalent throughput, the sparse array without zero-skip clock gating
 uses \AreaRedBase\% less logic area and \PwRedBaseReal\% less estimated power with zero-delay activity
 (\PsdfRedBase\% glitch-aware); with zero-skip clock gating, against a dense array whose multipliers are
@@ -487,9 +486,9 @@ Archit. Lett.}, vol.~19, no.~1, pp.~34--37, 2020.
   in \emph{Proc. ACM/SIGDA Int. Symp. Field-Program. Gate Arrays (FPGA)}, 2025, pp.~159--171.
 
 \bibitem{ramachandran2025flow} A.~Ramachandran, S.~Kundu, A.~Raha, S.~Kundu, D.~K. Mathaikutty, and
-  T.~Krishna, ``Accelerating LLM inference with flexible N:M sparsity via a fully digital
-  compute-in-memory accelerator,'' in \emph{Proc. IEEE/ACM Int. Symp. Low Power Electron. Des.
-  (ISLPED)}, 2025, pp.~1--7.
+  T.~Krishna, ``Accelerating {LLM} inference with flexible {N:M} sparsity via a fully digital
+  compute-in-memory accelerator,'' 2025, arXiv:\allowbreak 2504.14365. [Online]. Available:
+  \url{https://arxiv.org/abs/2504.14365}
 
 \bibitem{daghero2025mcu} F.~Daghero, D.~Jahier~Pagliari, F.~Conti, L.~Benini, M.~Poncino, and
   A.~Burrello, ``Lightweight software kernels and hardware extensions for efficient sparse deep
