@@ -12,7 +12,7 @@ RTL   := rtl/cg_cells.v rtl/sparse_pe.v rtl/sparse_array.v rtl/sparse_sa_top.v
 RTL_D := rtl/cg_cells.v rtl_dense/dense_pe.v rtl_dense/dense_array.v rtl_dense/dense_sa_top.v
 
 .PHONY: all model sim sim-both sim-dense sim-dense-both sim-all \
-        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl infer paper newpaper docx clean
+        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl infer paper newpaper docx docx-flow clean
 
 all: sim-all
 
@@ -101,11 +101,16 @@ paper:
 
 # Word version of the paper in the IEEE layout (pandoc from the LaTeX source, then restyled:
 # two columns, Times, IEEE margins; figures as 300-dpi PNG)
+# Word version with the PDF's exact layout (every line, column, page and float where main.pdf has it)
 docx: paper
+	nix-shell -p "python3.withPackages (p: [p.pymupdf p.python-docx p.pillow])" --run "python3 scripts/paper_docx_exact.py paper/main.pdf paper/main.docx build/docx_exact"
+
+# reflowing Word version (pandoc from main.tex, IEEE-like styles; text reflows when edited)
+docx-flow: paper
 	python3 scripts/paper_docx.py
 	for f in arch pe layout power; do nix-shell -p poppler-utils --run "pdftoppm -r 300 -png -singlefile paper/figs/$$f.pdf build/docx/figs/$$f"; done
 	cd build/docx && nix-shell -p pandoc --run "pandoc main_docx.tex -f latex -t docx -o plain.docx"
-	nix-shell -p "python3.withPackages (p: [p.python-docx])" --run "python3 scripts/paper_docx_ieee.py build/docx/plain.docx paper/main.docx"
+	nix-shell -p "python3.withPackages (p: [p.python-docx])" --run "python3 scripts/paper_docx_ieee.py build/docx/plain.docx build/docx/main_flow.docx"
 
 # single-design paper (paper/newpaper.tex): same numbers and tables, plus the chip block diagram
 newpaper:
