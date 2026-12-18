@@ -9,6 +9,10 @@
       "result": "PASS",
       "corner": "max_ss_100C_1v60"
     },
+    "dense_zswg": {
+      "result": "PASS",
+      "corner": "max_ss_100C_1v60"
+    },
     "chip": {
       "result": "PASS",
       "corner": "max_ss_100C_1v60"

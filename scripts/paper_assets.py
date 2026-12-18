@@ -70,7 +70,7 @@ def pct(a, b):
 
 # ---------------------------------------------------------------- numbers
 names = {"sparse_base": "SpBase", "sparse_cg": "SpCg", "sparse_zscg": "SpZs",
-         "dense_base": "DnBase", "dense_zscg": "DnZs", "chip": "Chip"}
+         "dense_base": "DnBase", "dense_zscg": "DnZs", "dense_zswg": "DnWg", "chip": "Chip"}
 for lbl, tag in names.items():
     r = by.get(lbl)
     if not r:
@@ -95,7 +95,7 @@ for lbl, tag in names.items():
     if "em_max_current_a" in p:
         m(f"Em{tag}", f"{1e6 * p['em_max_current_a']:.1f}")
 
-for s, d, tag in (("sparse_base", "dense_base", "Base"), ("sparse_zscg", "dense_zscg", "Zs")):
+for s, d, tag in (("sparse_base", "dense_base", "Base"), ("sparse_zscg", "dense_zscg", "Zs"), ("sparse_zscg", "dense_zswg", "Wg")):
     if s in by and d in by:
         m(f"AreaRed{tag}", f"{-pct(by[s]['logic_area'], by[d]['logic_area']):.1f}")
         for wl, w in (("rand", "Rand"), ("real", "Real")):
@@ -225,6 +225,9 @@ if os.path.exists(hc_f):
         m(f"HcE{tag}", f"{1e6 * hv[l]['energy_per_image_j']:.3f}")
     m("HcRedBase", f"{-100 * hc['sparse_vs_dense_energy']['baseline']:.1f}")
     m("HcRedZs", f"{-100 * hc['sparse_vs_dense_energy']['zscg']:.1f}")
+    if "zswg" in hc["sparse_vs_dense_energy"]:
+        m("HcRedWg", f"{-100 * hc['sparse_vs_dense_energy']['zswg']:.1f}")
+        m("HcEDnWg", f"{1e6 * hv['dense_zswg']['energy_per_image_j']:.3f}")
     ha = hc["accuracy"]
     m("HcAccDn", f"{100 * ha['dense_int8_acc_10k']:.2f}")
     m("HcAccSp", f"{100 * ha['sparse_int8_acc_10k']:.2f}")
@@ -240,11 +243,13 @@ if os.path.exists(hc_f):
 ver_f = os.path.join(ROOT, "results", "signoff", "verification.json")
 if os.path.exists(ver_f):
     ver = json.load(open(ver_f))
-    names = {"sparse_zscg": "sparse array", "dense_zscg": "dense array", "chip": "full chip"}
+    names = {"sparse_zscg": "sparse array", "dense_zscg": "dense array", "dense_zswg": "dense +WG array", "chip": "full chip"}
     sdf = ver.get("sdf", {})
     if sdf and all(v["result"] == "PASS" for v in sdf.values()):
         nm = [names[k] for k in sdf]
         lst = nm[0] if len(nm) == 1 else ", ".join(nm[:-1]) + " and " + nm[-1]
+        if set(sdf) == {"sparse_zscg", "dense_zscg", "dense_zswg", "chip"}:
+            lst = "three zero-skip arrays and the full chip"
         m("SdfStatement", f"this holds for the {lst} (cell delays of the "
           f"ss, 100\\,$^\\circ$C, 1.60\\,V corner only, without interconnect delays; hold is "
           f"checked by STA alone).")
@@ -309,8 +314,8 @@ for _t, _d in (("Dg", "accuracy"), ("Mn", "mnist")):
         _d = [100 * (r["int8_dense_equal"] - r["int8_sparse24_ft"]) for r in _e["runs"]]
         _dm = sum(_d) / len(_d)
         _ds = (sum((x - _dm) ** 2 for x in _d) / (len(_d) - 1)) ** 0.5
-        m(f"Eq{_t}Pair", f"{_dm:.2f}")
-        m(f"Eq{_t}PairSd", f"{_ds:.2f}")
+        m(f"Eq{_t}Pair", f"{_dm:.3f}")
+        m(f"Eq{_t}PairSd", f"{_ds:.3f}")
         m(f"Eq{_t}T", f"{_dm / (_ds / len(_d) ** 0.5):.1f}")
         m(f"Eq{_t}Seeds", str(len(_e["runs"])))
         m(f"Eq{_t}Ep", f"{_e['epochs']}+{_e['ft_epochs']}")
@@ -346,6 +351,15 @@ if os.path.exists(_pf):
         m("PsdfIncDnBase", f"{100 * (_dn['sdf_w']['total'] / _dn['zero_delay_w']['total'] - 1):.0f}")
         m("PsdfRedBase", f"{100 * (1 - _sp['sdf_w']['total'] / _dn['sdf_w']['total']):.1f}")
         m("GainPwSdf", f"{_dn['sdf_w']['total'] / _sp['sdf_w']['total']:.2f}")
+    for _l, _t in (("sparse_base", "SpBase"), ("sparse_cg", "SpCg"), ("sparse_zscg", "SpZs"),
+                   ("dense_base", "DnBase"), ("dense_zscg", "DnZs"), ("dense_zswg", "DnWg")):
+        if _l + "_real" in _ps:
+            _r = _ps[_l + "_real"]
+            m(f"Psdf{_t}", f"{1e3 * _r['sdf_w']['total']:.1f}")
+            m(f"PsdfInc{_t}", f"{100 * (_r['sdf_w']['total'] / _r['zero_delay_w']['total'] - 1):.0f}")
+    for _s, _d, _t in (("sparse_zscg", "dense_zscg", "Zs"), ("sparse_zscg", "dense_zswg", "Wg")):
+        if _s + "_real" in _ps and _d + "_real" in _ps:
+            m(f"PsdfRed{_t}", f"{100 * (1 - _ps[_s + '_real']['sdf_w']['total'] / _ps[_d + '_real']['sdf_w']['total']):.1f}")
 if "AreaRedBase" in macros:
     m("GainArea", f"{1 / (1 - float(macros['AreaRedBase']) / 100):.2f}")
 if "PwRedBaseReal" in macros:
@@ -378,7 +392,8 @@ def fmt(v, spec):
 
 order = [("sparse_base", "2:4 sparse, baseline"), ("sparse_cg", "2:4 sparse, CG only"),
          ("sparse_zscg", "2:4 sparse, ZS+CG"), ("dense_base", "Dense, baseline"),
-         ("dense_zscg", "Dense, ZS+CG")]
+         ("dense_zscg", "Dense, ZS+CG"), ("dense_zswg", "Dense, ZS+CG+WG")]
+order = [(l, n) for l, n in order if l in by]
 L = [r"\begin{tabular}{lrrrrrr}", r"\hline",
      r"Variant & Logic area & Flops & ICGs & Setup WS & Hold WS & $f_{\max}$ \\",
      r" & ($\mu$m$^2$) & & & (ns) & (ns) & (MHz) \\", r"\hline"]
@@ -405,18 +420,18 @@ open(os.path.join(TAB, "power.tex"), "w").write("\n".join(L) + "\n")
 
 # combined area / timing / power table (short paper)
 SHORT = {"sparse_base": "2:4, base", "sparse_cg": "2:4, CG", "sparse_zscg": "2:4, ZS+CG",
-         "dense_base": "Dense, base", "dense_zscg": "Dense, ZS+CG"}
-L = [r"\begin{tabular}{lrrrrrrrr}", r"\hline",
-     r"Variant & Area & ICGs & Setup & Hold & $f_{\max}$ & \multicolumn{2}{c}{Power (mW)} & pJ/ \\",
-     r" & ($\mu$m$^2$) & & slack (ns) & slack (ns) & (MHz) & random & MLP & MAC \\", r"\hline"]
+         "dense_base": "Dense, base", "dense_zscg": "Dense, ZS+CG", "dense_zswg": "Dense, +WG"}
+L = [r"\begin{tabular}{lrrrrrrr}", r"\hline",
+     r"Variant & Area & ICGs & Setup & Hold & \multicolumn{2}{c}{Power (mW)} & pJ/ \\",
+     r" & (k$\mu$m$^2$) & & (ns) & (ns) & random & MLP & MAC \\", r"\hline"]
 for lbl, name in order:
     r = by.get(lbl)
     if r:
         _o = ocv(lbl)
         pr, pm = pw(lbl, "rand"), pw(lbl, "real")
         em = WIN * pm * 1e-3 / (MACS_PER_CYCLE * F_HZ) * 1e12 if pm else None
-        L.append(f"{SHORT[lbl]} & {r.get('logic_area', 0):,.0f} & {r.get('n_icg', 0)} & {_o[0]:+.2f} & {_o[1]:+.3f} & "
-                 f"{1e3 / (CLK_NS - _o[0]):.0f} & {fmt(pr, '.1f')} & {fmt(pm, '.1f')} & {fmt(em, '.2f')} \\\\")
+        L.append(f"{SHORT[lbl]} & {r.get('logic_area', 0) / 1e3:.1f} & {r.get('n_icg', 0)} & {_o[0]:+.2f} & {_o[1]:+.3f} & "
+                 f"{fmt(pr, '.2f')} & {fmt(pm, '.2f')} & {fmt(em, '.2f')} \\\\")
 L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "results.tex"), "w").write("\n".join(L) + "\n")
 
@@ -465,7 +480,7 @@ if cols:
         return title + " & " + " & ".join(f(mm, r) for _, mm, r in cols) + r" \\"
     def die(mm, r):
         b = [float(v) for v in mm["design__die__bbox"].split()]
-        return f"{(b[2] - b[0]) / 1e3:.2f}$\\times${(b[3] - b[1]) / 1e3:.2f}"
+        return f"{(b[2] - b[0]) / 1e3:.3f}$\\times${(b[3] - b[1]) / 1e3:.3f}"
     L = [r"\begin{tabular}{l" + "r" * len(cols) + "}", r"\hline",
          " & " + " & ".join(n for n, _, _ in cols) + r" \\", r"\hline",
          row("Die (mm)", die),
@@ -644,7 +659,7 @@ if len(imgs) == 3:
     for ax, (im, title, w, h) in zip(axs, imgs):
         ax.imshow(im, extent=(0, w, 0, h), interpolation="lanczos")
         ax.set_xlim(0, w); ax.set_ylim(0, H)
-        ax.set_title(f"{title}\n{w / 1e3:.2f} × {h / 1e3:.2f} mm", fontsize=10.5)
+        ax.set_title(f"{title}\n{w / 1e3:.3f} × {h / 1e3:.3f} mm", fontsize=10.5)
         ax.set_xticks([]); ax.set_yticks([])
         for sp in ax.spines.values():
             sp.set_visible(False)
@@ -680,7 +695,8 @@ if labels:
 
 # Fig: power breakdown, both workloads
 labels = [(l, n) for l, n in [("sparse_base", "Sp\nbase"), ("sparse_cg", "Sp\nCG"), ("sparse_zscg", "Sp\nZS+CG"),
-                              ("dense_base", "Dn\nbase"), ("dense_zscg", "Dn\nZS+CG")] if pw(l, "rand")]
+                              ("dense_base", "Dn\nbase"), ("dense_zscg", "Dn\nZS+CG"),
+                              ("dense_zswg", "Dn\n+WG")] if pw(l, "rand")]
 if labels:
     fig, axs = plt.subplots(1, 2, figsize=(3.5, 1.7), sharey=True)
     for ax, (wl, title) in zip(axs, (("rand", "(a) Random 2:4"), ("real", "(b) MLP layer 1"))):

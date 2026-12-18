@@ -18,6 +18,7 @@ VARIANTS = [  # label, run dir, description
     ("sparse_zscg",  "sparse_zscg" + SUFFIX,  "2:4 sparse, zero-skip clock gating (full)"),
     ("dense_base",   "dense_base" + SUFFIX,   "dense, no zero-skip, no clock gating"),
     ("dense_zscg",   "dense_zscg" + SUFFIX,   "dense, zero-skip clock gating (full)"),
+    ("dense_zswg",   "dense_zswg" + SUFFIX,   "dense, zero-skip clock gating + zero-weight operand isolation"),
     ("chip",         "chip" + SUFFIX,         "whole chip: SPI + buffers + array (zero-skip clock gating) + postproc"),
 ]
 WORKLOADS = [("rand", "random 2:4"), ("real", "real MLP layer 1")]
@@ -152,7 +153,8 @@ def main():
 
     # headline: sparse vs dense at equal feature level
     pairs = [("sparse_base", "dense_base", "no zero-skip / no gating"),
-             ("sparse_zscg", "dense_zscg", "zero-skip clock gating")]
+             ("sparse_zscg", "dense_zscg", "zero-skip clock gating"),
+             ("sparse_zscg", "dense_zswg", "zero-skip clock gating, dense zero-weight operands isolated")]
     H = []
     for s, d, what in pairs:
         if s in by and d in by:

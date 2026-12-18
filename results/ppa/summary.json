@@ -395,6 +395,85 @@
     "n_seq": 1771
   },
   {
+    "label": "dense_zswg",
+    "run": "dense_zswg_e",
+    "desc": "dense, zero-skip clock gating + zero-weight operand isolation",
+    "inst_area": 313891,
+    "die_area": 1002400,
+    "core_util": 0.32384,
+    "setup_ws": 2.1867113183576827,
+    "hold_ws": 0.15660029272141096,
+    "drc": 0,
+    "lvs": 0,
+    "antenna": 0,
+    "slew": 49,
+    "cap": 0,
+    "fanout": 31,
+    "power": {
+      "rand": {
+        "sequential": {
+          "internal": 0.00186,
+          "switching": 0.000413,
+          "leakage": 1.85e-08,
+          "total": 0.00227
+        },
+        "combinational": {
+          "internal": 0.00215,
+          "switching": 0.00312,
+          "leakage": 1.07e-07,
+          "total": 0.00526
+        },
+        "clock": {
+          "internal": 0.00217,
+          "switching": 0.00108,
+          "leakage": 8.45e-08,
+          "total": 0.00325
+        },
+        "total": {
+          "internal": 0.00618,
+          "switching": 0.00461,
+          "leakage": 2.1e-07,
+          "total": 0.0108
+        },
+        "ir_drop_worst_v": 0.000367,
+        "em_max_current_a": 4.17e-05
+      },
+      "real": {
+        "sequential": {
+          "internal": 0.00175,
+          "switching": 0.000321,
+          "leakage": 1.9e-08,
+          "total": 0.00207
+        },
+        "combinational": {
+          "internal": 0.00177,
+          "switching": 0.00249,
+          "leakage": 1.07e-07,
+          "total": 0.00426
+        },
+        "clock": {
+          "internal": 0.00213,
+          "switching": 0.00107,
+          "leakage": 8.45e-08,
+          "total": 0.0032
+        },
+        "total": {
+          "internal": 0.00565,
+          "switching": 0.00388,
+          "leakage": 2.11e-07,
+          "total": 0.00953
+        },
+        "ir_drop_worst_v": 0.000363,
+        "em_max_current_a": 4.25e-05
+      }
+    },
+    "logic_area": 296584.4479998818,
+    "seq_area": 43554.27200000114,
+    "icg_area": 2384.787200000003,
+    "n_icg": 128,
+    "n_seq": 1771
+  },
+  {
     "label": "chip",
     "run": "chip_e",
     "desc": "whole chip: SPI + buffers + array (zero-skip clock gating) + postproc",

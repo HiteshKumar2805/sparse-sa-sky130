@@ -15,7 +15,7 @@ def rpt(p):
     return out or None
 
 res = {}
-for v in ("sparse_base", "dense_base", "sparse_zscg", "dense_zscg"):
+for v in ("sparse_base", "sparse_cg", "dense_base", "sparse_zscg", "dense_zscg", "dense_zswg"):
     for w in ("real", "rand"):
         s = rpt(os.path.join(ROOT, "build", "power_sdf", f"{v}_{w}", "power.rpt"))
         z = rpt(os.path.join(ROOT, "build", "power", f"{v}_{w}", "power.rpt"))

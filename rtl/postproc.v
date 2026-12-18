@@ -7,7 +7,9 @@
 //
 //   S1  a  = acc + bias                           (32-bit, wraps)
 //   S2  pl = a * mult[7:0],  ph = a * mult[15:8]  (two 32 x 8 products)
-//   S3  ps = pl + (ph << 8) + round               (49-bit)
+//   S3  ps = pl + (ph << 8) + round               (49-bit; with `define PP_RND_PIPE, round =
+//                                                  1 << (shift-1) is decoded in S2 and registered,
+//                                                  off the S3 adder path. Off in the signed-off chip.)
 //   S4  q  = saturate(ps >>> shift)               (arithmetic shift, then clamp)
 //
 // Requantized mode (raw = 0), same arithmetic as model/accuracy_experiment.py:
@@ -53,6 +55,7 @@ module postproc #(
     reg  [SH_W-1:0]    sh1, sh2, sh3;
     reg                raw1, raw2, raw3;
     reg                relu1, relu2, relu3;
+    reg  [PW-1:0]      rnd2;                       // rounding constant for S3, decoded in S2
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -74,6 +77,7 @@ module postproc #(
         raw1  <= raw;
         relu1 <= relu_en;
         sh2   <= sh1;
+        rnd2  <= (sh1 == {SH_W{1'b0}}) ? {PW{1'b0}} : ({{(PW-1){1'b0}}, 1'b1} << (sh1 - 1'b1));
         raw2  <= raw1;
         relu2 <= relu1;
         sh3   <= sh2;
@@ -105,8 +109,12 @@ module postproc #(
             // S3: combine and add the rounding constant 1 << (shift-1)
             wire signed [PW-1:0] pl_x = {{(PW-PL_W){pl[PL_W-1]}}, pl};
             wire signed [PW-1:0] ph_x = {{(PW-PL_W){ph[PL_W-1]}}, ph};
+`ifdef PP_RND_PIPE
+            wire signed [PW-1:0] rnd  = rnd2;
+`else
             wire signed [PW-1:0] rnd  = (sh2 == {SH_W{1'b0}}) ? {PW{1'b0}}
                                       : ({{(PW-1){1'b0}}, 1'b1} << (sh2 - 1'b1));
+`endif
             wire signed [PW-1:0] ps_next = pl_x + (ph_x << 8) + rnd;
 
             // S4: arithmetic shift, then saturate

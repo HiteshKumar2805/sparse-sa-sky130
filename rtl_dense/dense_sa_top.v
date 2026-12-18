@@ -24,6 +24,9 @@
 `ifndef SA_CLOCK_GATE
 `define SA_CLOCK_GATE 1
 `endif
+`ifndef SA_WEIGHT_GATE
+`define SA_WEIGHT_GATE 0
+`endif
 module dense_sa_top #(
     parameter R          = 4,     // 4x4 array: R rows (K = 4*R) ...
     parameter N          = 4,     // ... by N columns
@@ -31,6 +34,7 @@ module dense_sa_top #(
     parameter ACC_W      = 32,    // 32-bit accumulators
     parameter ZERO_SKIP  = `SA_ZERO_SKIP,
     parameter CLOCK_GATE = `SA_CLOCK_GATE,
+    parameter WEIGHT_GATE = `SA_WEIGHT_GATE,  // operand isolation of zero-weight multipliers
     parameter RW         = (R > 1) ? $clog2(R) : 1,
     parameter CW         = (N > 1) ? $clog2(N) : 1
 ) (
@@ -129,7 +133,8 @@ module dense_sa_top #(
         .DATA_W     (DATA_W),
         .ACC_W      (ACC_W),
         .ZERO_SKIP  (ZS),
-        .CLOCK_GATE (CG)
+        .CLOCK_GATE (CG),
+        .WEIGHT_GATE(WEIGHT_GATE != 0 ? 1 : 0)
     ) u_array (
         .clk         (clk),
         .rst_n       (rst_n),

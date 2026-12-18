@@ -7,11 +7,16 @@
 // ZERO_SKIP and CLOCK_GATE work exactly as in sparse_pe (zero-flagged byte
 // lanes are held and their products masked; enable registers sit behind
 // integrated clock gates), so the comparison isolates the 2:4 structure.
+//
+// WEIGHT_GATE=1 (operand isolation for pruned weights): a multiplier whose stored
+// weight is zero gets a constant-zero activation operand for the whole tile, so the
+// lanes holding pruned 2:4 weights do not switch. Outputs are unchanged.
 module dense_pe #(
     parameter DATA_W     = 8,     // INT8 operands
     parameter ACC_W      = 32,    // 32-bit accumulator
     parameter ZERO_SKIP  = 1,
-    parameter CLOCK_GATE = 1
+    parameter CLOCK_GATE = 1,
+    parameter WEIGHT_GATE = 0
 ) (
     input  wire                     clk,
     input  wire                     rst_n,
@@ -68,8 +73,10 @@ module dense_pe #(
     wire        [3:0]       act;
     generate
         for (b = 0; b < 4; b = b + 1) begin : g_mul
-            wire signed [DATA_W-1:0]   s = a_in[DATA_W*b +: DATA_W];
             wire signed [DATA_W-1:0]   w = wq[DATA_W*b +: DATA_W];
+            // operand isolation: static per tile, so the isolated operand never toggles
+            wire                       wz = (WEIGHT_GATE != 0) && (w == 0);
+            wire signed [DATA_W-1:0]   s = a_in[DATA_W*b +: DATA_W] & {DATA_W{~wz}};
             wire                       z = (ZS != 0) ? a_zero_in[b] : (s == 0);
             wire signed [2*DATA_W-1:0] m = s * w;
             wire signed [2*DATA_W-1:0] p = ((ZS != 0) && z) ? {(2*DATA_W){1'b0}} : m;

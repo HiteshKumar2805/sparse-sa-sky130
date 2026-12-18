@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S = sys.argv[1] if len(sys.argv) > 1 else "_e"
 B = os.path.join(ROOT, "build")
 res = {"suffix": S, "sdf": {}, "eqy": {}, "sec": {}}
-for lbl in ("sparse_zscg", "dense_zscg", "chip"):
+for lbl in ("sparse_zscg", "dense_zscg", "dense_zswg", "chip"):
     f = os.path.join(B, f"sdf_{lbl}{S}.log")
     if os.path.exists(f):
         t = open(f).read()

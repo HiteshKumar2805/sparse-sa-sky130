@@ -1,0 +1,48 @@
+Annotated 194583 pin activities.
+Group                  Internal  Switching    Leakage      Total
+                          Power      Power      Power      Power (Watts)
+----------------------------------------------------------------
+Sequential             1.86e-03   4.13e-04   1.85e-08   2.27e-03  21.1%
+Combinational          2.15e-03   3.12e-03   1.07e-07   5.26e-03  48.8%
+Clock                  2.17e-03   1.08e-03   8.45e-08   3.25e-03  30.1%
+Macro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+Pad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+----------------------------------------------------------------
+Total                  6.18e-03   4.61e-03   2.10e-07   1.08e-02 100.0%
+                          57.3%      42.7%       0.0%
+[INFO PSM-0040] All shapes on net VPWR are connected.
+########## IR report #################
+Net              : VPWR
+Corner           : default
+Supply voltage   : 1.80e+00 V
+Worstcase voltage: 1.80e+00 V
+Average voltage  : 1.80e+00 V
+Average IR drop  : 2.56e-05 V
+Worstcase IR drop: 3.45e-04 V
+Percentage drop  : 0.02 %
+######################################
+########## EM analysis ###############
+Net                : VPWR
+Corner             : default
+Maximum current    : 4.17e-05 A
+Average current    : 1.45e-06 A
+Number of resistors: 70988
+######################################
+[INFO PSM-0040] All shapes on net VGND are connected.
+########## IR report #################
+Net              : VGND
+Corner           : default
+Supply voltage   : 0.00e+00 V
+Worstcase voltage: 3.67e-04 V
+Average voltage  : 2.55e-05 V
+Average IR drop  : 2.55e-05 V
+Worstcase IR drop: 3.67e-04 V
+Percentage drop  : 0.02 %
+######################################
+########## EM analysis ###############
+Net                : VGND
+Corner             : default
+Maximum current    : 3.72e-05 A
+Average current    : 1.45e-06 A
+Number of resistors: 71433
+######################################

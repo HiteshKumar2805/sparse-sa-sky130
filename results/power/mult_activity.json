@@ -52,6 +52,19 @@
       "input_changes_xz_excluded": 70,
       "pe00_input_bit_transitions": 584,
       "pe00_input_changes_to_zero": 37
+    },
+    "dense_zswg": {
+      "multipliers": 64,
+      "window_cycles": 72,
+      "multiplier_input_bit_transitions": 4334,
+      "multiplier_output_bit_transitions": 6960,
+      "input_bit_transitions_per_multiplier_cycle": 0.941,
+      "input_value_changes": 1239,
+      "input_changes_to_zero": 25,
+      "input_changes_from_zero": 52,
+      "input_changes_xz_excluded": 68,
+      "pe00_input_bit_transitions": 316,
+      "pe00_input_changes_to_zero": 25
     }
   }
 }

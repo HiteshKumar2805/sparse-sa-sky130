@@ -25,6 +25,7 @@ BUILD = os.path.join(ROOT, "build", "mult_activity")
 VARIANTS = {
     "sparse_base": ("sparse", 0, 0), "sparse_zscg": ("sparse", 1, 1),
     "dense_base": ("dense", 0, 0), "dense_zscg": ("dense", 1, 1),
+    "dense_zswg": ("dense", 1, 1, 1),   # + operand isolation of zero-weight multipliers
 }
 SRC = {
     "sparse": ["rtl/cg_cells.v", "rtl/sparse_pe.v", "rtl/sparse_array.v", "rtl/sparse_sa_top.v"],
@@ -103,14 +104,14 @@ def total(d, key):
 
 def main():
     res = {}
-    for name, (kind, zs, cg) in VARIANTS.items():
+    for name, (kind, zs, cg, *wg) in VARIANTS.items():
         d = os.path.join(BUILD, name)
         os.makedirs(d, exist_ok=True)
         shutil.copy(os.path.join(VEC, "weights_dense.hex" if kind == "dense" else "weights.hex"),
                     os.path.join(d, "weights.hex"))
         for f in ("x.hex", "y.hex"):
             shutil.copy(os.path.join(VEC, f), d)
-        defs = [f"-DSA_ZERO_SKIP={zs}", f"-DSA_CLOCK_GATE={cg}"] + (["-DDENSE"] if kind == "dense" else [])
+        defs = [f"-DSA_ZERO_SKIP={zs}", f"-DSA_CLOCK_GATE={cg}", f"-DSA_WEIGHT_GATE={wg[0] if wg else 0}"] + (["-DDENSE"] if kind == "dense" else [])
         subprocess.check_call(["iverilog", "-g2012", "-s", "tb_power", "-o", os.path.join(d, "sim.vvp")] + defs +
                               [os.path.join(ROOT, f) for f in SRC[kind]] + [os.path.join(ROOT, "tb", "tb_power.v")])
         log = subprocess.run(["vvp", "-n", "sim.vvp", "+vcd=act.vcd"], cwd=d, capture_output=True, text=True).stdout

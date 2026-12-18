@@ -12,6 +12,7 @@ module dense_array #(
     parameter ACC_W     = 32,
     parameter ZERO_SKIP = 1,
     parameter CLOCK_GATE = 1,
+    parameter WEIGHT_GATE = 0,
     parameter RW        = (R > 1) ? $clog2(R) : 1,
     parameter CW        = (N > 1) ? $clog2(N) : 1
 ) (
@@ -61,7 +62,8 @@ module dense_array #(
                     .DATA_W    (DATA_W),
                     .ACC_W     (ACC_W),
                     .ZERO_SKIP (ZERO_SKIP),
-                    .CLOCK_GATE(CLOCK_GATE)
+                    .CLOCK_GATE(CLOCK_GATE),
+                    .WEIGHT_GATE(WEIGHT_GATE)
                 ) u_pe (
                     .clk         (clk),
                     .rst_n       (rst_n),

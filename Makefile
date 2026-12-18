@@ -34,8 +34,10 @@ sim-both:
 	$(MAKE) sim ZS=1 CG=1
 
 # dense baseline: same weights (pruned, stored densely), same expected outputs
+# WG=1: dense multipliers with a zero stationary weight get a zero activation operand (weight gating)
+WG   ?= 0
 sim-dense: model
-	iverilog -g2012 -s tb_dense_sa \
+	iverilog -g2012 -s tb_dense_sa -DSA_WEIGHT_GATE=$(WG) \
 	  -P tb_dense_sa.R=$(R) -P tb_dense_sa.N=$(N) -P tb_dense_sa.M=$(M) -P tb_dense_sa.ZS=$(ZS) -P tb_dense_sa.CG=$(CG) \
 	  -o $(BUILD)/sim_dense.vvp $(RTL_D) tb/tb_dense_sa.v
 	cd $(BUILD) && vvp sim_dense.vvp
@@ -91,9 +93,11 @@ infer:
 # IEEE conference format needs IEEEtran.cls: taken from nix's TeX Live when it is not installed
 # (without it the paper falls back to a plain two-column article)
 TEXSHELL := $(if $(shell kpsewhich IEEEtran.cls 2>/dev/null),sh -c,nix-shell -p "texlive.combine { inherit (texlive) scheme-medium ieeetran; }" --run)
+# make paper BLIND=1: anonymous author block and repository URL (blind review)
+PAPERSRC := $(if $(BLIND),\def\blindreview{1}\input{main},main.tex)
 paper:
 	python3 scripts/paper_assets.py
-	cd paper && $(TEXSHELL) "pdflatex -interaction=nonstopmode main.tex > /dev/null && pdflatex -interaction=nonstopmode main.tex | tail -1"
+	cd paper && $(TEXSHELL) "pdflatex -interaction=nonstopmode -jobname=main '$(PAPERSRC)' > /dev/null && pdflatex -interaction=nonstopmode -jobname=main '$(PAPERSRC)' | tail -1"
 
 # single-design paper (paper/newpaper.tex): same numbers and tables, plus the chip block diagram
 newpaper:

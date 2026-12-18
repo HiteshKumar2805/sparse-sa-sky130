@@ -1,0 +1,40 @@
+x_data[38]                                 |x_data[38]                                 
+x_data[54]                                 |x_data[54]                                 
+x_data[102]                                |x_data[102]                                
+x_data[118]                                |x_data[118]                                
+x_data[94]                                 |x_data[94]                                 
+x_data[122]                                |x_data[122]                                
+x_data[98]                                 |x_data[98]                                 
+x_data[124]                                |x_data[124]                                
+x_data[32]                                 |x_data[32]                                 
+x_data[88]                                 |x_data[88]                                 
+x_data[100]                                |x_data[100]                                
+x_data[116]                                |x_data[116]                                
+x_data[92]                                 |x_data[92]                                 
+x_data[120]                                |x_data[120]                                
+x_data[96]                                 |x_data[96]                                 
+x_data[2]                                  |x_data[2]                                  
+x_data[15]                                 |x_data[15]                                 
+x_data[12]                                 |x_data[12]                                 
+x_data[14]                                 |x_data[14]                                 
+x_data[8]                                  |x_data[8]                                  
+x_data[9]                                  |x_data[9]                                  
+w_word[30]                                 |w_word[30]                                 
+w_word[31]                                 |w_word[31]                                 
+w_word[29]                                 |w_word[29]                                 
+x_data[29]                                 |x_data[29]                                 
+rst_n                                      |rst_n                                      
+x_data[22]                                 |x_data[22]                                 
+x_data[18]                                 |x_data[18]                                 
+x_data[24]                                 |x_data[24]                                 
+x_valid                                    |x_valid                                    
+x_data[26]                                 |x_data[26]                                 
+clk                                        |clk                                        
+VGND                                       |VGND                                       
+VPWR                                       |VPWR                                       
+---------------------------------------------------------------------------------------
+Cell pin lists are equivalent.
+Device classes dense_sa_top and dense_sa_top are equivalent.
+
+Final result: Circuits match uniquely.
+.

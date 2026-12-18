@@ -23,9 +23,9 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "reports")
-RUNS = ["sparse_base", "sparse_cg", "sparse_zscg", "dense_base", "dense_zscg", "chip"]
+RUNS = ["sparse_base", "sparse_cg", "sparse_zscg", "dense_base", "dense_zscg", "dense_zswg", "chip"]
 CONFIG = {"sparse_base": "config_zs0.json", "sparse_cg": "config_cg.json", "sparse_zscg": "config.json",
-          "dense_base": "config_dense_base.json", "dense_zscg": "config_dense.json", "chip": "config_chip.json"}
+          "dense_base": "config_dense_base.json", "dense_zscg": "config_dense.json", "dense_zswg": "config_dense_wg.json", "chip": "config_chip.json"}
 FLOW_KEYS = ["VERILOG_DEFINES", "TIME_DERATING_CONSTRAINT", "RUN_POST_GRT_DESIGN_REPAIR",
              "PL_RESIZER_SETUP_SLACK_MARGIN", "GRT_RESIZER_SETUP_SLACK_MARGIN",
              "PL_RESIZER_HOLD_SLACK_MARGIN", "GRT_RESIZER_HOLD_SLACK_MARGIN", "RSZ_CORNERS",

@@ -9,7 +9,7 @@ HC = os.path.join(ROOT, "results", "mnist", "hw_compare")
 cyc = json.load(open(os.path.join(ROOT, "results", "inference_mnist", "summary.json")))["compute_cycles_per_image"]
 cmp_ = json.load(open(os.path.join(HC, "compare.json")))
 V = {}
-for v in ("sparse_base", "sparse_zscg", "dense_base", "dense_zscg"):
+for v in ("sparse_base", "sparse_zscg", "dense_base", "dense_zscg", "dense_zswg"):
     d = os.path.join(ROOT, "build", "power", f"{v}_mnist")
     p = next(float(l.split()[4]) for l in open(os.path.join(d, "power.rpt"))
              if l.split()[:1] == ["Total"] and len(l.split()) >= 5)
@@ -21,7 +21,8 @@ res = {"cycles_per_image": cyc, "clock_ns": 25, "dense_model": cmp_.get("dense_m
        "variants": V,
        "sparse_vs_dense_energy": {
            "baseline": V["sparse_base"]["energy_per_image_j"] / V["dense_base"]["energy_per_image_j"] - 1,
-           "zscg": V["sparse_zscg"]["energy_per_image_j"] / V["dense_zscg"]["energy_per_image_j"] - 1},
+           "zscg": V["sparse_zscg"]["energy_per_image_j"] / V["dense_zscg"]["energy_per_image_j"] - 1,
+           "zswg": V["sparse_zscg"]["energy_per_image_j"] / V["dense_zswg"]["energy_per_image_j"] - 1},
        "accuracy": {k: cmp_[k] for k in ("dense_int8_acc_10k", "sparse_int8_acc_10k",
                                          "dense_int8_acc_1k", "sparse_int8_acc_1k")}}
 json.dump(res, open(os.path.join(HC, "power.json"), "w"), indent=2)

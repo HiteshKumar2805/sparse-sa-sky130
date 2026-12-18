@@ -15,6 +15,20 @@
         "total": 0.0111
       }
     },
+    "sparse_cg_real": {
+      "sdf_w": {
+        "sequential": 0.00237,
+        "combinational": 0.00899,
+        "clock": 0.00353,
+        "total": 0.0149
+      },
+      "zero_delay_w": {
+        "sequential": 0.00232,
+        "combinational": 0.00499,
+        "clock": 0.00352,
+        "total": 0.0108
+      }
+    },
     "dense_base_real": {
       "sdf_w": {
         "sequential": 0.00349,
@@ -27,6 +41,48 @@
         "combinational": 0.00671,
         "clock": 0.00378,
         "total": 0.0139
+      }
+    },
+    "sparse_zscg_real": {
+      "sdf_w": {
+        "sequential": 0.00201,
+        "combinational": 0.00617,
+        "clock": 0.00309,
+        "total": 0.0113
+      },
+      "zero_delay_w": {
+        "sequential": 0.00197,
+        "combinational": 0.0036,
+        "clock": 0.00295,
+        "total": 0.00851
+      }
+    },
+    "dense_zscg_real": {
+      "sdf_w": {
+        "sequential": 0.00205,
+        "combinational": 0.00815,
+        "clock": 0.00338,
+        "total": 0.0136
+      },
+      "zero_delay_w": {
+        "sequential": 0.002,
+        "combinational": 0.00428,
+        "clock": 0.00323,
+        "total": 0.00951
+      }
+    },
+    "dense_zswg_real": {
+      "sdf_w": {
+        "sequential": 0.00212,
+        "combinational": 0.00802,
+        "clock": 0.00335,
+        "total": 0.0135
+      },
+      "zero_delay_w": {
+        "sequential": 0.00207,
+        "combinational": 0.00426,
+        "clock": 0.0032,
+        "total": 0.00953
       }
     }
   }

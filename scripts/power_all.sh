@@ -12,6 +12,7 @@ sparse_cg:$R/sparse_cg$S:sparse
 sparse_zscg:$R/sparse_zscg$S:sparse
 dense_base:$R/dense_base$S:dense
 dense_zscg:$R/dense_zscg$S:dense
+dense_zswg:$R/dense_zswg$S:dense
 "
 # random 2:4 workload, regenerated on the host with: python3 model/gen_vectors.py --R 4 --N 4 --M 64 --seed 1 --out build/power/vec_rand
 RAND=build/power/vec_rand

@@ -11,6 +11,7 @@ netlist with a 5% OCV derate (scripts/si_sta.sh -> si_sta.json), whatever the fl
 | sparse_zscg_e | openlane/config.json | final | 5% (written 5.0) | False | 1.5/1.5 / 0.2/0.15 |
 | dense_base_e | openlane/config_dense_base.json | earlier | none (written default (integer 5)) | True | 0.05/0.025 / 0.1/0.05 |
 | dense_zscg_e | openlane/config_dense.json | final | 5% (written 5.0) | False | 1.5/1.5 / 0.2/0.15 |
+| dense_zswg_e | openlane/config_dense_wg.json | final | 5% (written 5.0) | False | 1.5/1.5 / 0.2/0.15 |
 | chip_e | openlane/config_chip.json | final | 5% (written 5.0) | False | 1.5/1.5 / 0.2/0.15 |
 
 Reproduce one run (inside the OpenLane 2.3.10 nix-shell, from the repository root):

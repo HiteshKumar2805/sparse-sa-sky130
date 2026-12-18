@@ -23,11 +23,17 @@
       "power_w": 0.00729,
       "energy_per_image_j": 7.83673542e-07,
       "gate_level_check": "PASS"
+    },
+    "dense_zswg": {
+      "power_w": 0.00729,
+      "energy_per_image_j": 7.83673542e-07,
+      "gate_level_check": "PASS"
     }
   },
   "sparse_vs_dense_energy": {
     "baseline": -0.34615384615384603,
-    "zscg": -0.2908093278463648
+    "zscg": -0.2908093278463648,
+    "zswg": -0.2908093278463648
   },
   "accuracy": {
     "dense_int8_acc_10k": 0.9814,

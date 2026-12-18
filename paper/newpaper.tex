@@ -238,13 +238,12 @@ The RTL is implemented with OpenLane~2.3.10 (\texttt{sky130\_fd\_sc\_hd}, \ClkNs
 synthesis, floorplan and power grid, placement, clock-tree synthesis, repair at three corners,
 routing and extraction. As 21--118 nets per design still violated antenna rules after routing, a
 post-route ECO inserts diodes and re-routes only those nets (setup slack changes $\le$0.016~ns).
-Five arrays are laid out (sparse: baseline, clock gating only (CG), zero-skip clock gating
-(ZS+CG); dense: baseline, ZS+CG), plus the chip, with two configurations (35\% utilization).
+Six arrays are laid out (sparse: baseline, clock gating only (CG), zero-skip clock gating
+(ZS+CG); dense: baseline, ZS+CG, and ZS+CG with zero-weight multipliers' operands gated, +WG), plus the chip, with two configurations (35\% utilization).
 The earlier one (sparse baseline and CG, dense baseline) repairs after global routing with
-setup/hold margins of 0.025--0.05/0.05--0.1~ns, and its integer derate 5 evaluates to none (Tcl
-integer division); the final one (ZS+CG arrays, chip) uses 1.5/0.15--0.2~ns and skips repair after
-global routing, which had inserted a 7.7~ns buffer chain. Sparse and dense are compared within one
-configuration, and all timing is our OpenSTA~\cite{opensta} re-analysis of each routed netlist
+margins of 0.025--0.05/0.05--0.1~ns and no derate (Tcl integer division); the final one (ZS+CG
+arrays, chip) uses 1.5/0.15--0.2~ns without that repair. Sparse and dense are compared within one
+configuration; all timing is our OpenSTA~\cite{opensta} re-analysis of each routed netlist
 with a 5\% derate at nine corners (ss/tt/ff $\times$ min/nom/max RC, 0.25~ns uncertainty).
 Magic~\cite{magic} and KLayout~\cite{klayout} DRC, Netgen LVS, antenna checks and PDNSim static
 IR drop are open-source checks, not foundry-qualified signoff.
@@ -276,8 +275,8 @@ occupies 1.30$\times$1.31~mm (41\%) with \AreaChip~$\mu$m$^2$ of logic, \FlopsCh
 in the buffers), 1,316 clock buffers and 2.34~m of wire; it is a core without a pad ring.
 
 \subsection{Area}
-Table~\ref{tab:res} lists all five array variants. The 2:4 array needs \AreaRedBase\% less logic
-area than the dense array without zero-skip clock gating and \AreaRedZs\% less with it. The
+Table~\ref{tab:res} lists all six array variants. The 2:4 array needs \AreaRedBase\% less logic
+area than the dense array without zero-skip clock gating, \AreaRedZs\% less with it and \AreaRedWg\% less than dense +WG. The
 saving is in combinational logic (331 to 192 and 250 to 153 thousand~$\mu$m$^2$); flip-flop area
 falls only from 41.6 to 35.9 and 43.3 to 37.6 thousand~$\mu$m$^2$, as registers, accumulators and
 skew logic do not shrink with the multipliers.
@@ -297,14 +296,14 @@ saving is set by the PE. These pre-placement areas are 23--28\% below the routed
 clock-tree and repair buffers; larger arrays were not laid out.
 
 \subsection{Timing and crosstalk}
-All five arrays meet \ClkMHz~MHz at all nine corners with the 5\% derate (Table~\ref{tab:res});
+All six arrays meet \ClkMHz~MHz at all nine corners with the 5\% derate (Table~\ref{tab:res});
 the 2:4 ZS+CG array has \SetupSpZs~ns setup slack ($f_{\max}\approx$~\FmaxSpZs~MHz). Table~\ref{tab:si}
 adds a first-order crosstalk estimate on the same parasitics: coupling capacitance counted twice
 for setup and once or not at all for hold, with the derate on top. It is not a strict bound, as
 the switch factor can exceed 2~\cite{kahng2000switch}, nor aggressor-alignment analysis. All
 arrays keep positive slack under it (thinnest: 3~ps hold, sparse baseline). The chip meets
 \ClkMHz~MHz with the derate but has $\SiChipSetup$~ns setup slack under the combined estimate,
-$f_{\max}\approx$~\SiChipFmax~MHz (critical path: requantization multiplier), so 40~MHz closure is
+$f_{\max}\approx$~\SiChipFmax~MHz (critical path: requantization rounding), so 40~MHz closure is
 not claimed under it.
 
 \begin{table}[t]
@@ -319,12 +318,10 @@ $\times$0 for hold)}
 \subsection{Physical verification}
 Every layout is DRC and LVS clean with no antenna violations (Table~\ref{tab:signoff}), but STA
 electrical-rule warnings remain. Against the 0.75~ns slew limit the worst ss transitions are
-0.76--1.05~ns on the arrays and 1.40~ns on the chip, at the clock-root buffer input driven by the
-unbuffered \texttt{clk} port; this 3-pin net appears in four of six layouts and is the only one
-over the limit at tt (0.89~ns). 72--88\% of fanout warnings are on clock-tree buffers. Their
-delay is in the reported slack, but the nets would need repair before tapeout. Static IR drop
-(tt, 1.8~V) is at most \IrSpZs~mV from real-workload power and 25.3~mV (1.4\%) with OpenLane's
-vectorless activity; the two are not comparable. No dynamic IR drop was analyzed.
+0.76--1.05~ns on the arrays and 1.40~ns on the chip (clock-root input driven by the unbuffered
+\texttt{clk} port); most fanout warnings are on clock-tree buffers. Their delay is in the reported
+slack, but the nets would need repair before tapeout. Static IR drop (tt, 1.8~V) is at most
+\IrSpZs~mV from real-workload power and 25.3~mV (1.4\%) vectorless; dynamic IR drop was not analyzed.
 
 \begin{table}[t]
 \centering
@@ -346,7 +343,7 @@ sequential power the flip-flops with their clock pins. Energy per MAC is $P \tim
 run the same useful MACs. On the real workload the 2:4 ZS+CG array uses \PwSpZsReal~mW,
 \EpmSpZsReal~pJ per dense-equivalent MAC or \TopsSpZsReal~TOPS/W (peak, continuous streaming), and
 \PwRedBaseReal\% less power than the dense array without zero-skip clock gating and \PwRedZsReal\%
-less with it (\PwRedBaseRand\% and \PwRedZsRand\% on random data). Power falls less than area
+less with it (\PwRedBaseRand\% and \PwRedZsRand\% on random data); against dense +WG it is \PwRedWgReal\%. Power falls less than area
 because clock and register power (Fig.~\ref{fig:power}) does not shrink with the multipliers.
 
 \begin{figure}[t]
@@ -432,14 +429,11 @@ SPI-limited throughput (images/s) & \InfSpiIps & \MnSpiIps \\
 
 A full-batch run takes 43 cycles, so utilization (dense-equivalent MACs over 64 per cycle) is
 about \MnUtil\%: loading does not overlap streaming. Energy comes from the routed chip netlist
-(zero-delay; 23.4 and 21.6~mW average), for all digits passes and 8 of 49 MNIST first-layer
-passes scaled to 49; chip TOPS/W is $2\times$ the dense-equivalent MACs per image over that
-energy. At SCK $=$ clk/12, the \MnHostWordsImg\ words per MNIST image take 0.15~s.
+(zero-delay; 23.4 and 21.6~mW average) for all digits passes and 8 of 49 MNIST first-layer
+passes, scaled. At SCK $=$ clk/12, the \MnHostWordsImg\ words per MNIST image take 0.15~s.
 With each array running its own seed-0 MNIST model at \MnCycImg\ cycles per image, the 2:4 array
 needs \HcRedBase\% less energy per image without zero-skip and \HcRedZs\% less with it
-(\HcESpZs\ vs.\ \HcEDnZs~$\mu$J), at \HcAccDiff~points lower accuracy. MNIST accuracies differ by
-scope only: five-seed mean \EqMnSp\%, seed-0 model on 10,000 images \HcAccSp\%, first
-\MnImages\ images \MnAcc\% (equal to software).
+(\HcESpZs\ vs.\ \HcEDnZs~$\mu$J), at \HcAccDiff~points lower accuracy (\HcAccSp\% vs.\ \HcAccDn\% on 10,000 images; other figures differ by scope only).
 
 \subsection{Comparison with prior work}
 In STA-DBB~\cite{liu2020sta}, block sparsity adds roughly 1.5$\times$ area and 1.45$\times$
