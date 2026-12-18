@@ -12,7 +12,7 @@ RTL   := rtl/cg_cells.v rtl/sparse_pe.v rtl/sparse_array.v rtl/sparse_sa_top.v
 RTL_D := rtl/cg_cells.v rtl_dense/dense_pe.v rtl_dense/dense_array.v rtl_dense/dense_sa_top.v
 
 .PHONY: all model sim sim-both sim-dense sim-dense-both sim-all \
-        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl infer paper newpaper clean
+        synth-generic synth-ecp5 synth-dense-generic synth-dense-ecp5 accuracy sim-pp synth-pp-generic sim-npu sim-chip sim-chip-gl infer paper newpaper docx clean
 
 all: sim-all
 
@@ -98,6 +98,12 @@ PAPERSRC := $(if $(BLIND),\def\blindreview{1}\input{main},main.tex)
 paper:
 	python3 scripts/paper_assets.py
 	cd paper && $(TEXSHELL) "pdflatex -interaction=nonstopmode -jobname=main '$(PAPERSRC)' > /dev/null && pdflatex -interaction=nonstopmode -jobname=main '$(PAPERSRC)' | tail -1"
+
+# Word version of the paper (pandoc from the LaTeX source; figures as 300-dpi PNG)
+docx: paper
+	python3 scripts/paper_docx.py
+	for f in arch pe layout power; do nix-shell -p poppler-utils --run "pdftoppm -r 300 -png -singlefile paper/figs/$$f.pdf build/docx/figs/$$f"; done
+	cd build/docx && nix-shell -p pandoc --run "pandoc main_docx.tex -f latex -t docx -o ../../paper/main.docx"
 
 # single-design paper (paper/newpaper.tex): same numbers and tables, plus the chip block diagram
 newpaper:
