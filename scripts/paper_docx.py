@@ -80,6 +80,10 @@ body = body.replace('figure*', 'figure').replace('table*', 'table').replace('.pd
 body = re.sub(r'\\includegraphics\[[^\]]*\]', r'\\includegraphics[width=6in]', body)
 body = re.sub(r'\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}', r'\\textbf{Keywords}---\1', body, flags=re.S)
 body = re.sub(r'\\if(defined\\usingieee|defined\\blindreview)|\\fi\b', '', body)
+body = re.sub(r'\$\^(\{?)([a-c])\}?\$', r'\\textsuperscript{\2}', body)
+body = body.replace(r'$\mu$', 'µ')
+body = re.sub(r'\$\^\{?([^${}]+)\}?\$', r'\\textsuperscript{\1}', body)       # m$^2$, $^c$
+body = re.sub(r'\$_\{?([^${}]+)\}?\$', r'\\textsubscript{\1}', body)          # PE$_{0,0}$
 body = body.replace(r'\allowbreak', '').replace(r'\footnotesize', '').replace(r'\setlength{\tabcolsep}{2.5pt}', '')
 title = r'RTL-to-GDS Comparison of Dense and 2:4 Structured-Sparse 4-by-4 INT8 Weight-Stationary Systolic Arrays'
 authors = ('C. Ramesh Kumar (drcramesh@panimalar.ac.in), Hitesh Kumar S (hiteshkumars2805@gmail.com), '

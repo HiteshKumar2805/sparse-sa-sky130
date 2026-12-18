@@ -99,11 +99,13 @@ paper:
 	python3 scripts/paper_assets.py
 	cd paper && $(TEXSHELL) "pdflatex -interaction=nonstopmode -jobname=main '$(PAPERSRC)' > /dev/null && pdflatex -interaction=nonstopmode -jobname=main '$(PAPERSRC)' | tail -1"
 
-# Word version of the paper (pandoc from the LaTeX source; figures as 300-dpi PNG)
+# Word version of the paper in the IEEE layout (pandoc from the LaTeX source, then restyled:
+# two columns, Times, IEEE margins; figures as 300-dpi PNG)
 docx: paper
 	python3 scripts/paper_docx.py
 	for f in arch pe layout power; do nix-shell -p poppler-utils --run "pdftoppm -r 300 -png -singlefile paper/figs/$$f.pdf build/docx/figs/$$f"; done
-	cd build/docx && nix-shell -p pandoc --run "pandoc main_docx.tex -f latex -t docx -o ../../paper/main.docx"
+	cd build/docx && nix-shell -p pandoc --run "pandoc main_docx.tex -f latex -t docx -o plain.docx"
+	nix-shell -p "python3.withPackages (p: [p.python-docx])" --run "python3 scripts/paper_docx_ieee.py build/docx/plain.docx paper/main.docx"
 
 # single-design paper (paper/newpaper.tex): same numbers and tables, plus the chip block diagram
 newpaper:
