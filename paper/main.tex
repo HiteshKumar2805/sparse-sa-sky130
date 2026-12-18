@@ -68,22 +68,7 @@
 \fi
 
 \begin{abstract}
-Structured 2:4 sparsity keeps at most two non-zero weights in every group of four, so a processing
-element needs only two multipliers for every four weight positions while keeping a regular data layout. This paper quantifies what 2:4 support costs
-and saves in a physical implementation. A 4-by-4 INT8 weight-stationary systolic array whose
-processing elements use two multipliers and 4:1 operand selectors is compared with a dense
-baseline of equal dataflow, interface, latency and throughput on 2:4 workloads. Both are taken
-from RTL to routed GDS in SKY130 with the open-source OpenLane~2 flow for a \ClkMHz~MHz clock and checked
-with nine-corner static timing, DRC, LVS, antenna and IR-drop analysis and timing-annotated
-gate-level simulation. All arrays meet \ClkMHz~MHz at nine corners with an on-chip-variation derate.
-Comparing pairs implemented with identical flow settings, the 2:4 array without zero-skip clock
-gating uses \AreaRedBase{} percent less logic area and \PwRedBaseReal{} percent less estimated power on
-the first layer of a trained digits network (\PsdfRedBase{} percent with glitch-aware activity); with zero-skip clock gating on
-both arrays the savings are \AreaRedZs{} and \PwRedZsReal{} percent. Synthesis up to 16-by-16 keeps the area saving at
-\ScalRedSixteen{} to \ScalRedFour{} percent. With fine-tuning, the 2:4 INT8 MNIST network is
-\EqMnGap~points less accurate than a dense network trained with the same epoch budget. On the full
-chip, complete host-driven 2:4 networks reproduce the integer reference bit-exactly in simulation; the chip meets \ClkMHz~MHz with the derate but has 0.66~ns negative setup
-slack, about 39~MHz, under a first-order crosstalk estimate. No silicon was fabricated.
+Structured 2:4 sparsity keeps at most two non-zero weights in every group of four, so a processing element (PE) needs only two multipliers per four weight positions while keeping a regular data layout. This paper quantifies what 2:4 support costs and saves in a physical implementation. A 4-by-4 INT8 weight-stationary systolic array with two multipliers and 4:1 operand selectors per PE is compared with a dense baseline of equal dataflow, interface, latency and throughput on 2:4 workloads. Both are taken from register-transfer level (RTL) to routed GDSII layout (GDS) in SKY130 with the open-source OpenLane~2 flow at \ClkMHz~MHz and checked with nine-corner static timing, DRC, LVS, antenna and IR-drop analysis and timing-annotated gate-level simulation. All five array layouts meet \ClkMHz~MHz at nine corners with an on-chip-variation (OCV) derate. For pairs built with identical flow settings, the 2:4 array uses \AreaRedBase{} percent less logic area and \PwRedBaseReal{} percent less estimated power on a trained digits network (\PsdfRedBase{} percent with glitch-aware activity); with zero-skip clock gating on both arrays the savings are \AreaRedZs{} and \PwRedZsReal{} percent. Synthesis up to 16-by-16 keeps the area saving at \ScalRedSixteen{} to \ScalRedFour{} percent. After fine-tuning, the 2:4 INT8 MNIST network is \EqMnGap~points less accurate than an equal-budget dense network. On the full chip, host-driven networks match the integer reference bit-exactly in simulation on the tested subsets, but the chip has 0.66~ns negative setup slack under a first-order crosstalk estimate. No silicon was fabricated.
 \end{abstract}
 
 \ifdefined\usingieee
@@ -134,19 +119,19 @@ OpenROAD~\cite{ajayi2019openroad}, in SKY130~\cite{sky130}.
 not compared because node, precision and array size differ)}
 \label{tab:prior}
 {\footnotesize\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{llllllcc}
+\resizebox{\textwidth}{!}{\begin{tabular}{llllllcc}
 \toprule
 Work & Technology & Precision & Compute array & Sparsity used & Result level & Gain vs.\ own dense & Open \\
  & & & & & & (area / power$^c$) & source \\
 \midrule
-TPU v1~\cite{jouppi2017} & 28\,nm & INT8 & 256$\times$256 systolic, WS & none & silicon & -- & no \\
+TPU v1~\cite{jouppi2017} & 28\,nm & INT8 & 256$\times$256 systolic, weight-stat. & none & silicon & -- & no \\
 Eyeriss~\cite{chen2017eyeriss} & 65\,nm & 16-bit fixed & 12$\times$14 PEs, row-stat. & zero act.\ (gating) & silicon & -- & no \\
 EIE~\cite{han2016eie} & 45\,nm & 16-bit fixed & 64 PEs & unstructured weights + act. & layout + simulation & -- & no \\
 STA~\cite{liu2020sta} & 16\,nm & INT8 & systolic tensor array & block (DBB) weights & synthesis & 3.14$\times$ / 1.97$\times$\,$^a$ & no \\
 S2TA~\cite{liu2022s2ta} & 16\,nm & INT8 & systolic tensor array & DBB weights + act. & ASIC evaluation & -- / $>$2$\times$ energy\,$^b$ & no \\
-\textbf{This work} & 130\,nm (SKY130) & INT8, 32-b acc. & 4$\times$4 systolic, WS & 2:4 wts.\ + zero act. & routed GDS, sim. & \GainArea$\times$ / \GainPw$\times$ & yes \\
+\textbf{This work} & 130\,nm (SKY130) & INT8, 32-b acc. & 4$\times$4 systolic, weight-stat. & 2:4 wts.\ + zero act. & routed GDS, sim. & \GainArea$\times$ / \GainPw$\times$ & yes \\
 \bottomrule
-\end{tabular}\\[2pt]
+\end{tabular}}\\[2pt]
 \parbox{0.98\textwidth}{$^a$\,Iso-throughput, over a scalar-PE systolic array; includes the
 tensor-PE gain (2.08$\times$ / 1.36$\times$ for the dense tensor array alone).
 $^b$\,Speedup and energy over a systolic array with zero-value clock gating, including activation sparsity.
@@ -221,7 +206,7 @@ compared only within one configuration, and all reported timing is our OpenSTA r
 each routed netlist with the 5\% derate.
 \begin{table}[t]
 \centering
-\caption{OpenLane configurations (both: 25~ns clock, 35\% utilization, repair at tt/ss/ff)}
+\caption{OpenLane configurations (both: $25\,\mathrm{ns}$ clock, 35\% utilization, repair at tt/ss/ff)}
 \label{tab:cfg}
 \fittable{%
 \begin{tabular}{llccc}
@@ -270,8 +255,8 @@ the 2:4 die is \DieRed\% smaller (\DieSp\ vs.\ \DieDn~mm$^2$), while the logic-c
 Fig.~\ref{fig:layout} shows the layouts and Table~\ref{tab:res} the results. The 2:4 array
 needs \AreaRedBase\% less logic area than the dense array without zero-skip clock gating and
 \AreaRedZs\% less with it. The saving is below 50\% because registers, selectors, accumulators
-and skew logic do not shrink. All five array variants meet \ClkMHz~MHz at all nine corners with
-the 5\% OCV derate; Section~\ref{sec:signoff} adds the crosstalk estimate.
+and skew logic do not shrink. All five array layouts meet \ClkMHz~MHz at all nine corners with
+the 5\% OCV derate.
 Synthesis of both zero-skip arrays (Yosys/ABC to \texttt{sky130\_fd\_sc\_hd}, clock gates included,
 no timing constraints, tt cell areas) gives 138,194 vs.\ 228,766, 598,034 vs.\ 960,580 and
 2,488,987 vs.\ 3,950,164~$\mu$m$^2$ at 4$\times$4, 8$\times$8 and 16$\times$16, reductions of
@@ -282,8 +267,8 @@ vs.\ 547) and repair buffers (2,767 vs.\ 4,184) and use OpenLane's own synthesis
 
 \begin{table}[t]
 \centering
-\caption{Area, timing (5\% OCV derate; setup at ss/max-RC, hold worst of nine corners;
-$f_{\max}=1/(T-\mathrm{WS})$) and power at \ClkMHz~MHz (typical corner, zero-delay activity)}
+\caption{Area, timing (5\% OCV derate, final-flow layouts except base/CG sparse and base dense (earlier flow); setup at ss/max-RC, hold worst of nine corners;
+$f_{\max}=1/(T-\mathrm{WS})$) and power at $40\,\mathrm{MHz}$ (typical corner, zero-delay activity; pJ/MAC from the MLP column)}
 \label{tab:res}
 \fittable{\input{tables/results.tex}}
 \end{table}
@@ -328,7 +313,7 @@ Sp: 2:4 sparse, Dn: dense, CG: clock gating, ZS: zero-skip).}
 \subsection{Physical verification and crosstalk}\label{sec:signoff}
 \begin{table}[t]
 \centering
-\caption{Open-source physical-verification summary (DRC/LVS/antenna errors; pins with slew, capacitance or fanout STA warnings in any of nine corners; worst static IR drop over VPWR and VGND at tt, 1.8~V: Act.\ from real-workload activity, Vl.\ OpenLane vectorless; the two are not comparable)}
+\caption{Open-source physical-verification summary (DRC/LVS/antenna errors; pins with slew, capacitance or fanout STA warnings in any of nine corners; worst static IR drop over VPWR and VGND at tt, $1.8\,\mathrm{V}$: Act.\ from real-workload activity, Vl.\ OpenLane vectorless; the two are not comparable)}
 \label{tab:signoff}
 \fittable{\input{tables/signoff.tex}}
 \end{table}
@@ -383,12 +368,11 @@ The zero-skip sparse array is integrated into a chip with an SPI slave, 16-beat 
 and output buffers, a controller and a post-processing stage (bias, requantization, ReLU). An
 accumulate mode runs a layer with $K=16T$ inputs as $T$ passes. The chip has
 \AreaChip~$\mu$m$^2$ of logic and \FlopsChip~flip-flops, meets \ClkMHz~MHz at nine corners with the
-OCV derate only (setup \SetupChip~ns, hold \HoldChip~ns; about \SiChipFmax~MHz under the crosstalk
-estimate) and is DRC/LVS clean; it is a core without a pad ring.
+OCV derate only (setup \SetupChip~ns, hold \HoldChip~ns) and is DRC/LVS clean; it is a core without a pad ring.
 
 \begin{table}[t]
 \centering
-\caption{End-to-end inference on the full chip (\ClkMHz~MHz). Energy: whole chip netlist (SPI, buffers, controller, array, post-processing) during NPU runs, excluding SPI idle time; operations counted as dense-equivalent MACs $\times 2$}
+\caption{End-to-end inference on the full chip ($40\,\mathrm{MHz}$). Energy: whole chip netlist (SPI, buffers, controller, array, post-processing) during NPU runs, excluding SPI idle time; operations counted as dense-equivalent MACs $\times 2$}
 \label{tab:infer}
 \fittable{%
 \begin{tabular}{lcc}
@@ -409,9 +393,9 @@ SPI-limited throughput (images/s) & \InfSpiIps & \MnSpiIps \\
 Both networks run end to end (Table~\ref{tab:infer}) on the RTL of the NPU core, driven
 through its internal bus by a host program: the chip performs the MACs, bias, requantization and ReLU of each pass,
 while the host tiles the layers, loads every operand and feeds the hidden activations back for the
-second layer; the chip is not an autonomous multi-layer engine. One
+second layer. One
 batch per dataset also runs through the SPI pins of the routed gate-level netlist and returns
-the expected values. \emph{Bit-exact} means every hidden activation and logit equals the integer reference model
+the expected values. \emph{Bit-exact} (on the 450 digits and 1,000 MNIST test images run) means every hidden activation and logit equals the integer reference model
 (same INT8/INT32 arithmetic): evidence for these inputs, not a proof. A full-batch run takes 43
 cycles; utilization
 (dense-equivalent MACs over 64 per cycle) is about \MnUtil\% as loading does not overlap streaming. Energy is taken from the routed chip netlist over a
@@ -456,6 +440,7 @@ and \GainPw$\times$ (\GainPwSdf$\times$ with glitch power): a comparable area ga
 power gain, as clock and registers dominate a 4$\times$4 array. S2TA~\cite{liu2022s2ta} also exploits
 activation sparsity; this array does not.
 
+% TODO(before submission): cite 2024--2026 N:M / 2:4 accelerator work (e.g. FPGA systolic sparse tensor slices, arXiv:2502.03763) after verifying bibliographic data.
 \section{Discussion and Limitations}
 No silicon was fabricated; power is estimated, mostly from zero-delay activity; crosstalk is
 only estimated; the open-source checks are not foundry signoff and warnings remain; there is no

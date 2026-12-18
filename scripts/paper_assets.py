@@ -407,8 +407,8 @@ open(os.path.join(TAB, "power.tex"), "w").write("\n".join(L) + "\n")
 SHORT = {"sparse_base": "2:4, base", "sparse_cg": "2:4, CG", "sparse_zscg": "2:4, ZS+CG",
          "dense_base": "Dense, base", "dense_zscg": "Dense, ZS+CG"}
 L = [r"\begin{tabular}{lrrrrrrrr}", r"\hline",
-     r"Variant & Logic area & ICGs & Setup & Hold & $f_{\max}$ & \multicolumn{2}{c}{Power (mW)} & pJ/ \\",
-     r" & ($\mu$m$^2$) & & WS (ns) & WS (ns) & (MHz) & random & MLP & MAC \\", r"\hline"]
+     r"Variant & Area & ICGs & Setup & Hold & $f_{\max}$ & \multicolumn{2}{c}{Power (mW)} & pJ/ \\",
+     r" & ($\mu$m$^2$) & & slack (ns) & slack (ns) & (MHz) & random & MLP & MAC \\", r"\hline"]
 for lbl, name in order:
     r = by.get(lbl)
     if r:
@@ -421,8 +421,8 @@ L += [r"\hline", r"\end{tabular}"]
 open(os.path.join(TAB, "results.tex"), "w").write("\n".join(L) + "\n")
 
 L = [r"\begin{tabular}{lrrrrrrrr}", r"\hline",
-     r" & & & & \multicolumn{3}{c}{STA warnings} & \multicolumn{2}{c}{IR drop (mV)} \\",
-     r"Design & DRC & LVS & Ant. & Slew & Cap & Fanout & Act. & Vl. \\", r"\hline"]
+     r" & & & & \multicolumn{3}{c}{Warnings} & \multicolumn{2}{c}{IR drop (mV)} \\",
+     r"Design & DRC & LVS & Ant. & Slew & Cap. & Fan. & Act. & Vl. \\", r"\hline"]
 for lbl, name in order + [("chip", "Full chip")]:
     r = by.get(lbl)
     if r:
@@ -436,7 +436,7 @@ open(os.path.join(TAB, "signoff.tex"), "w").write("\n".join(L) + "\n")
 
 # derate / crosstalk bound (scripts/si_sta.sh -> <run>/si_sta.json)
 L = [r"\begin{tabular}{lrrrrrr}", r"\hline",
-     r" & \multicolumn{4}{c}{Setup WS (ns)} & \multicolumn{2}{c}{Hold WS (ns)} \\",
+     r" & \multicolumn{4}{c}{Setup slack (ns)} & \multicolumn{2}{c}{Hold slack (ns)} \\",
      r"Design & nom. & OCV & SI & SI+OCV & OCV & SI+OCV \\", r"\hline"]
 for lbl, name in order + [("chip", "Full chip")]:
     fn = os.path.join(ROOT, "openlane", "runs", lbl + SFX, "si_sta.json")
