@@ -392,6 +392,12 @@ if compat is None:
 for tag in ("w:noColumnBalance",):
     if compat.find(qn(tag)) is None:
         compat.insert(0, OxmlElement(tag))
-doc.core_properties.title = "RTL-to-GDS Comparison of Dense and 2:4 Structured-Sparse 4-by-4 INT8 Weight-Stationary Systolic Arrays"
+cp = doc.core_properties
+cp.title = "RTL-to-GDS Comparison of Dense and 2:4 Structured-Sparse 4-by-4 INT8 Weight-Stationary Systolic Arrays"
+cp.author = "C. Ramesh Kumar; Hitesh Kumar S; Gokulakrishnan D; Kameshwaran S"
+cp.last_modified_by = "Hitesh Kumar S"
+cp.subject = "2:4 structured-sparse systolic array, SKY130, OpenLane"
+cp.keywords = "systolic array, 2:4 structured sparsity, DNN accelerator, clock gating, OpenLane, SKY130"
+cp.comments = "Panimalar Engineering College, Chennai, India"
 doc.save(OUT)
 print("written", OUT, "pages", len(pages), "floats", pid - 1)

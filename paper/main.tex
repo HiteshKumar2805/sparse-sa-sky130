@@ -42,6 +42,13 @@
 \newcommand{\CopyrightLine}{}
 % blind review: build with  pdflatex "\def\blindreview{1}\input{main}"  (or make paper BLIND=1)
 \ifdefined\blindreview\renewcommand{\RepoURL}{[anonymized for review]}\fi
+% PDF metadata (authors left out of the blind-review build)
+\hypersetup{pdftitle={RTL-to-GDS Comparison of Dense and 2:4 Structured-Sparse 4-by-4 INT8 Weight-Stationary Systolic Arrays},
+  pdfsubject={2:4 structured-sparse systolic array, SKY130, OpenLane},
+  pdfkeywords={systolic array, 2:4 structured sparsity, DNN accelerator, clock gating, OpenLane, SKY130}}
+\ifdefined\blindreview\else
+\hypersetup{pdfauthor={C. Ramesh Kumar, Hitesh Kumar S, Gokulakrishnan D, Kameshwaran S}}
+\fi
 \begin{document}
 
 \title{RTL-to-GDS Comparison of Dense and 2:4 Structured-Sparse
